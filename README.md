@@ -1,93 +1,83 @@
-# Quizz+webside
+# Quizz+ Web (PWA)
 
+Miroir web de **QuizzMobile** : même backend NestJS, mêmes règles métier, interface React responsive installable en PWA.
 
+## Stack
 
-## Getting started
+- React 19 + TypeScript + Vite
+- React Router, TanStack Query, Zustand, Axios
+- Passkeys WebAuthn (`navigator.credentials.create/get`)
+- `vite-plugin-pwa`
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+## Lancer en local
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
-
-## Add your files
-
-* [Create](https://docs.gitlab.com/user/project/repository/web_editor/#create-a-file) or [upload](https://docs.gitlab.com/user/project/repository/web_editor/#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
-
-```
-cd existing_repo
-git remote add origin https://gitlab.com/aadiop-group/quizz-webside.git
-git branch -M main
-git push -uf origin main
+```bash
+npm install
+cp .env.example .env   # déjà présent : API locale
+npm run dev
 ```
 
-## Integrate with your tools
+Ouvre `http://localhost:5173`.
 
-* [Set up project integrations](https://gitlab.com/aadiop-group/quizz-webside/-/settings/integrations)
+### Pointer vers le backend
 
-## Collaborate with your team
+| Environnement | Variables |
+|---|---|
+| Local | `VITE_APP_ENV=local` · `VITE_API_URL=http://localhost:3000/api/v1` |
+| Production | `VITE_APP_ENV=production` · `VITE_API_URL=https://quizz-p4ze.onrender.com/api/v1` |
 
-* [Invite team members and collaborators](https://docs.gitlab.com/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/user/project/merge_requests/creating_merge_requests/)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/user/project/issues/managing_issues/#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+Le backend NestJS n’est **pas** dans ce repo. En local, lance Quizzback sur le port 3000.
 
-## Test and Deploy
+Health check : `https://quizz-p4ze.onrender.com/health`
 
-Use the built-in continuous integration in GitLab.
+### Catalogue quiz (catégories / questions)
 
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/topics/autodevops/requirements/)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ci/environments/protected_environments/)
+La lecture du catalogue (comme le mobile) passe par Supabase en lecture seule. Sans `VITE_SUPABASE_URL` / `VITE_SUPABASE_KEY`, l’app affiche un catalogue de démonstration.
 
-***
+**Les scores** passent uniquement par `POST /api/v1/quizzes/:quizId/complete` (Nest), jamais par PostgREST.
 
-# Editing this README
+## Passkeys (WebAuthn)
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+Flux :
 
-## Suggestions for a good README
+1. Inscription : `POST /auth/passkey/register/options` → `navigator.credentials.create` → `POST /auth/passkey/register/verify`
+2. Connexion : `POST /auth/passkey/login/options` → `navigator.credentials.get` → `POST /auth/passkey/login/verify`
+3. Session JWT : `access_token` + `refresh_token` (localStorage) · intercepteur Axios Bearer · refresh sur 401 via `POST /auth/passkey/refresh`
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+Backend actuel :
 
-## Name
-Choose a self-explaining name for your project.
+- `WEBAUTHN_RP_ID=quizz-p4ze.onrender.com`
+- `WEBAUTHN_ORIGIN=https://quizz-p4ze.onrender.com`
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+**En local**, les passkeys ne fonctionnent que si le backend accepte l’origine Vite (`http://localhost:5173`) et un RP ID compatible (`localhost`).  
+**En production**, héberger ce PWA sur un domaine lié au RP ID (idéalement sous `quizz-p4ze.onrender.com`).
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+## Scripts
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+```bash
+npm run dev              # Vite, mode development (.env)
+npm run build            # tsc + Vite (mode production)
+npm run preview          # prévisualiser le build
+npm run sdk:generate     # régénérer le SDK OpenAPI
+```
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+## PWA
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+Le plugin génère le manifest **Quizz+** (theme orange `#F5A623`), le service worker (app-shell + icônes) et l’installabilité (Add to Home Screen). HTTPS requis en production.
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+Les sons quiz (certains > 2 Mo) ne sont **pas** précachés : ils sont servis à la demande et mis en cache runtime (`CacheFirst`).
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+## Structure
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+```
+src/
+  app/           providers, router, layouts
+  pages/         écrans web
+  components/ui/ UI responsive
+  services/      portés depuis le mobile
+  domain/        règles pures
+  stores/ hooks/ types/ sdk/
+config/          local | staging | production
+public/assets/   copie des assets mobile
+openapi/         contrat API
+```
