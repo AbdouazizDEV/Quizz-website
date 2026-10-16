@@ -4,7 +4,10 @@ import { QRCodeSVG } from 'qrcode.react';
 
 import { Routes } from '@constants/Routes';
 import { shareFriendProfile } from '@services/network/shareFriendProfile';
-import { buildFriendQrProfile, encodeFriendQrDeepLink } from '@utils/friendQrPayload';
+import { buildFriendQrProfile, encodeFriendQrScanPayload } from '@utils/friendQrPayload';
+import { BadgeChip } from '@components/ui/badges/BadgeChip';
+import { LevelBadge } from '@components/ui/home/LevelBadge';
+import type { PlayerBadgeView } from '@constants/westAfricanBadges';
 import { Icon } from '@components/ui/Icon';
 
 const REF_WIDTH = 390;
@@ -18,6 +21,8 @@ interface HomeHeaderCardProps {
   displayNameWithEmoji?: string;
   totalScoreDisplay?: string;
   levelLabel?: string;
+  levelCode?: string;
+  featuredBadge?: PlayerBadgeView | null;
   rankLabel?: string;
   streakOrDaysLabel?: string;
   progressLabelLeft?: string;
@@ -74,6 +79,8 @@ export function HomeHeaderCard({
   displayNameWithEmoji = 'Joueur 👋',
   totalScoreDisplay = '0',
   levelLabel = '🌱 Niveau 1 · Débutant',
+  levelCode,
+  featuredBadge = null,
   rankLabel = '#—',
   streakOrDaysLabel = '0 jour',
   progressLabelLeft = 'Niv. 1',
@@ -85,7 +92,12 @@ export function HomeHeaderCard({
   const navigate = useNavigate();
   const isDesktop = useIsDesktop();
   const [isFlipped, setIsFlipped] = useState(false);
+  const [avatarFailed, setAvatarFailed] = useState(false);
   const width = typeof window !== 'undefined' ? Math.min(window.innerWidth, 420) : 390;
+
+  useEffect(() => {
+    setAvatarFailed(false);
+  }, [avatarUri]);
 
   const sizes = useMemo(() => {
     const widthRatio = Math.min(1.08, Math.max(0.78, width / REF_WIDTH));
@@ -126,10 +138,9 @@ export function HomeHeaderCard({
   }, [displayNameWithEmoji, levelLabel, totalScoreDisplay, userId]);
 
   const qrValue = useMemo(
-    () => (qrProfile ? encodeFriendQrDeepLink(qrProfile) : ''),
+    () => (qrProfile ? encodeFriendQrScanPayload(qrProfile) : ''),
     [qrProfile],
   );
-  const miniQrValue = qrValue || 'quizzplus://profile';
 
   const toggleFlip = useCallback(() => {
     if (isDesktop) return;
@@ -161,7 +172,11 @@ export function HomeHeaderCard({
           borderRadius: Math.round(sizes.miniQrBox * 0.2),
         }}
       >
-        <QRCodeSVG value={miniQrValue} size={sizes.miniQrInner} bgColor="transparent" fgColor="#2A2D5E" />
+        {qrValue ? (
+          <QRCodeSVG value={qrValue} size={sizes.miniQrInner} bgColor="transparent" fgColor="#2A2D5E" />
+        ) : (
+          <Icon name="user-x" size={sizes.miniQrInner * 0.45} color="#9CA3CF" />
+        )}
         <span className="home-mini-qr-accent" />
       </button>
 
@@ -177,7 +192,11 @@ export function HomeHeaderCard({
             fontSize: sizes.avatar,
           }}
         >
-          {avatarUri ? <img src={avatarUri} alt="" /> : avatarInitial}
+          {avatarUri && !avatarFailed ? (
+            <img src={avatarUri} alt="" onError={() => setAvatarFailed(true)} />
+          ) : (
+            avatarInitial
+          )}
         </button>
         <button type="button" className="home-header-identity" onClick={isDesktop ? undefined : toggleFlip}>
           <p className="home-header-greeting" style={{ fontSize: sizes.greeting }}>
@@ -211,11 +230,12 @@ export function HomeHeaderCard({
           {totalScoreDisplay}
         </p>
         <p className="home-score-level" style={{ fontSize: sizes.level }}>
+          <LevelBadge code={levelCode} />
           {levelLabel}
         </p>
         <div className="home-score-meta">
           <div className="home-meta-item" style={{ fontSize: sizes.meta, lineHeight: `${sizes.metaLine}px` }}>
-            <Icon name="award" size={sizes.metaIcon} color="#F1C943" />
+            {featuredBadge ? <BadgeChip badge={featuredBadge} /> : <Icon name="award" size={sizes.metaIcon} color="#F1C943" />}
             {rankLabel}
           </div>
           <div className="home-meta-item" style={{ fontSize: sizes.meta, lineHeight: `${sizes.metaLine}px` }}>

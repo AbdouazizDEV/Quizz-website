@@ -2,14 +2,18 @@ import { Navigate, Route, Routes as R } from 'react-router-dom';
 import { AppShell } from './layouts/AppShell';
 import { GuestRoute, ProtectedRoute } from './layouts/Guards';
 import { SplashPage } from '@pages/SplashPage';
+import { LandingPage } from '@pages/LandingPage';
 import { WalkthroughPage } from '@pages/auth/WalkthroughPage';
 import { LoginPage } from '@pages/auth/LoginPage';
+import { GoogleCallbackPage } from '@pages/auth/GoogleCallbackPage';
 import { RegisterPage } from '@pages/auth/RegisterPage';
 import { CreateAccountTypePage } from '@pages/auth/CreateAccountTypePage';
 import { CreateAccountWorkplacePage } from '@pages/auth/CreateAccountWorkplacePage';
 import { CreateAccountProfilePage } from '@pages/auth/CreateAccountProfilePage';
 import { ForgotPasswordPage } from '@pages/auth/ForgotPasswordPage';
 import { HomePage } from '@pages/home/HomePage';
+import { ArenaPage } from '@pages/arena/ArenaPage';
+import { CarnetPage } from '@pages/progression/CarnetPage';
 import { CategoriesPage } from '@pages/quiz/CategoriesPage';
 import { CategoryDetailPage } from '@pages/quiz/CategoryDetailPage';
 import { QuizEntryPage } from '@pages/quiz/QuizEntryPage';
@@ -52,12 +56,18 @@ import { PremiumComparePage } from '@pages/premium/PremiumComparePage';
 import { PremiumPlansPage } from '@pages/premium/PremiumPlansPage';
 import { PremiumPaymentPage } from '@pages/premium/PremiumPaymentPage';
 import { PremiumSuccessPage } from '@pages/premium/PremiumSuccessPage';
+import { PrivacyPolicyPage } from '@pages/legal/PrivacyPolicyPage';
+import { TermsOfServicePage } from '@pages/legal/TermsOfServicePage';
 
 export function AppRoutes() {
   return (
     <R>
       <Route path="/" element={<SplashPage />} />
+      <Route path="/auth/callback" element={<GoogleCallbackPage />} />
+      <Route path="/privacy" element={<PrivacyPolicyPage />} />
+      <Route path="/terms" element={<TermsOfServicePage />} />
       <Route element={<GuestRoute />}>
+        <Route path="/accueil" element={<LandingPage />} />
         <Route path="/walkthrough" element={<WalkthroughPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
@@ -71,6 +81,8 @@ export function AppRoutes() {
       <Route element={<ProtectedRoute />}>
         <Route element={<AppShell />}>
           <Route path="/home" element={<HomePage />} />
+          <Route path="/arena" element={<ArenaPage />} />
+          <Route path="/carnet" element={<CarnetPage />} />
           <Route path="/categories" element={<CategoriesPage />} />
           <Route path="/categories/:slug" element={<CategoryDetailPage />} />
           <Route path="/defis" element={<DefisHubPage />} />

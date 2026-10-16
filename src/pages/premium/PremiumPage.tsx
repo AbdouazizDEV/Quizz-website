@@ -1,78 +1,56 @@
-import { Link, useNavigate } from 'react-router-dom';
-import { Routes } from '@constants/Routes';
-import { usePremiumStore } from '@stores/premiumStore';
-import type { PlanId } from '@app-types/premium.types';
+import { useNavigate } from 'react-router-dom';
 
-const PLANS: { id: PlanId; label: string; price: string }[] = [
-  { id: 'plan_1m', label: '1 mois', price: '1 500 FCFA' },
-  { id: 'plan_3m', label: '3 mois', price: '3 900 FCFA' },
-  { id: 'plan_12m', label: '12 mois', price: '12 000 FCFA' },
-];
+import { Icon } from '@components/ui/Icon';
+import { PremiumPageShell } from '@components/ui/premium/PremiumPageShell';
+import { Routes } from '@constants/Routes';
+
+const BENEFITS = [
+  { icon: 'award', title: 'Carnet d’erreurs', body: 'Revois tes ratés, l’explication, et refais seulement ceux-là. Sans points.' },
+  { icon: 'zap', title: 'Entraînement', body: 'Replays sans plafond, une session Express en plus, un gel de série.' },
+  { icon: 'trending-up', title: 'Identité', body: 'Badge Or du Sahel, cadres, thèmes et avatars d’Afrique de l’Ouest.' },
+] as const;
 
 export function PremiumPage() {
-  return (
-    <div className="page-hero">
-      <h1>Quizz+ Premium</h1>
-      <p>Sans pubs, défis exclusifs, et un boost de visibilité au classement.</p>
-      <Link to={Routes.PREMIUM_PLANS} className="btn btn-ghost" style={{ marginTop: 16 }}>Voir les plans</Link>
-    </div>
-  );
-}
-
-export function PremiumComparePage() {
-  return (
-    <div>
-      <h1>Comparer</h1>
-      <p>Gratuit : quiz et défis de base. Premium : plus de replays, stats avancées, badge.</p>
-      <Link to={Routes.PREMIUM_PLANS} className="btn btn-primary">Choisir un plan</Link>
-    </div>
-  );
-}
-
-export function PremiumPlansPage() {
   const navigate = useNavigate();
-  return (
-    <div>
-      <h1>Plans</h1>
-      {PLANS.map((p) => (
-        <button key={p.id} type="button" className="card" style={{ padding: 16, width: '100%', marginBottom: 10, textAlign: 'left', background: '#fff' }} onClick={() => navigate(`${Routes.PREMIUM_PAYMENT}?plan=${p.id}`)}>
-          <strong>{p.label}</strong>
-          <div>{p.price}</div>
-        </button>
-      ))}
-    </div>
-  );
-}
 
-export function PremiumPaymentPage() {
-  const navigate = useNavigate();
-  const setActive = usePremiumStore((s) => s.setActive);
-  const plan = (new URLSearchParams(window.location.search).get('plan') ?? 'plan_1m') as PlanId;
   return (
-    <div>
-      <h1>Paiement</h1>
-      <p>Simulation de paiement (Wave, Orange Money, carte).</p>
-      <button
-        type="button"
-        className="btn btn-primary"
-        onClick={() => {
-          const expires = new Date();
-          expires.setMonth(expires.getMonth() + 1);
-          setActive(plan, expires);
-          navigate(Routes.PREMIUM_SUCCESS);
-        }}
-      >
-        Payer
-      </button>
-    </div>
-  );
-}
+    <PremiumPageShell
+      title="Quizz+ Premium"
+      onBack={() => {
+        if (window.history.length > 1) navigate(-1);
+        else navigate(Routes.PROFILE, { replace: true });
+      }}
+    >
+      <div className="premium-board">
+        <section className="premium-hero gains-fade">
+          <h2>Entraîne-toi mieux. Le classement reste le même.</h2>
+          <p>Le Premium donne des outils pour comprendre tes erreurs. Il n’ajoute aucun point.</p>
+          <button type="button" className="premium-cta" onClick={() => navigate(Routes.PREMIUM_PLANS)}>
+            Voir les plans
+          </button>
+          <button
+            type="button"
+            className="premium-link"
+            onClick={() => navigate(Routes.PREMIUM_COMPARE)}
+          >
+            Comparer Gratuit / Premium
+          </button>
+        </section>
 
-export function PremiumSuccessPage() {
-  return (
-    <div className="page-hero">
-      <h1>Bienvenue en Premium</h1>
-      <Link to={Routes.HOME} className="btn btn-ghost">Retour à l’accueil</Link>
-    </div>
+        <ul className="premium-benefit-list">
+          {BENEFITS.map((item) => (
+            <li key={item.title} className="premium-benefit">
+              <span className="premium-benefit-icon">
+                <Icon name={item.icon} size={20} color="#FFB703" />
+              </span>
+              <div>
+                <strong>{item.title}</strong>
+                <p>{item.body}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </PremiumPageShell>
   );
 }
