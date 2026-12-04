@@ -6,8 +6,12 @@ import { clearAuthMeCache, loadAuthMe } from '@services/auth/authMeRepository';
 import { authSessionService } from '@services/auth/authSessionServiceInstance';
 import { useAuthStore } from '@stores/authStore';
 import type { AuthSessionPayload } from '@app-types/authSession.types';
+import { resolvePostAuthHref } from '@utils/postAuthRedirect';
 
-function readSessionFromHash(): AuthSessionPayload | null {
+function readSessionFromHash(): (AuthSessionPayload & {
+  is_new_user?: boolean;
+  profile_complete?: boolean;
+}) | null {
   const raw = window.location.hash.startsWith('#') ? window.location.hash.slice(1) : window.location.hash;
   if (!raw.trim()) return null;
   const params = new URLSearchParams(raw);
@@ -23,6 +27,8 @@ function readSessionFromHash(): AuthSessionPayload | null {
     expires_in: Number.isFinite(expires_in) ? expires_in : 0,
     expires_at: expires_at != null && Number.isFinite(expires_at) ? expires_at : undefined,
     token_type: params.get('token_type')?.trim() || 'bearer',
+    is_new_user: params.get('is_new_user') === '1',
+    profile_complete: params.get('profile_complete') === '1',
   };
 }
 
@@ -44,14 +50,25 @@ export function GoogleCallbackPage() {
         useAuthStore.getState().clearSession();
         await clearAuthMeCache();
 
-        await persistPasskeyAuthResult(session);
+        const { is_new_user, profile_complete, ...sessionPayload } = session;
+        await persistPasskeyAuthResult(sessionPayload);
         const me = await loadAuthMe({ force: true });
         if (!me?.user) {
           await signOutAndSyncStore();
           throw new Error('Profil introuvable après connexion Google.');
         }
+        const meFlag = (me as typeof me & { profile_complete?: boolean }).profile_complete;
+        const meWithFlags = {
+          ...me,
+          profile_complete:
+            typeof profile_complete === 'boolean'
+              ? profile_complete
+              : typeof meFlag === 'boolean'
+                ? meFlag
+                : !is_new_user,
+        };
         window.history.replaceState(null, '', Routes.AUTH_EMAIL_CALLBACK);
-        navigate(Routes.HOME, { replace: true });
+        navigate(resolvePostAuthHref(meWithFlags), { replace: true });
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Connexion Google impossible.');
       }

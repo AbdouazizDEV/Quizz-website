@@ -17,6 +17,7 @@ type ApiErrorBody = {
 
 export type GoogleAuthResult = PasskeyAuthResult & {
   is_new_user?: boolean;
+  profile_complete?: boolean;
 };
 
 function assertAuthResult(data: GoogleAuthResult, context: string): GoogleAuthResult {

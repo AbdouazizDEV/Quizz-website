@@ -3,11 +3,12 @@ import { getCategoryCoverUrl } from '@utils/categoryCoverUrl';
 interface CategoryExploreGridCardProps {
   name: string;
   slug: string;
+  coverUrl?: string | null;
   onPress: () => void;
 }
 
-export function CategoryExploreGridCard({ name, slug, onPress }: CategoryExploreGridCardProps) {
-  const uri = getCategoryCoverUrl(slug);
+export function CategoryExploreGridCard({ name, slug, coverUrl, onPress }: CategoryExploreGridCardProps) {
+  const uri = getCategoryCoverUrl(slug, coverUrl);
 
   return (
     <button

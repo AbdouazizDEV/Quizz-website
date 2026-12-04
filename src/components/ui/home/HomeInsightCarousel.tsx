@@ -37,8 +37,10 @@ export function HomeInsightCarousel({
 
   if (loading) {
     return (
-      <div className="home-insight-carousel home-insight-carousel--loading">
-        <div className="home-insight-loading" aria-busy="true" />
+      <div className="home-insight-carousel home-insight-carousel--loading" aria-busy="true" aria-label="Chargement du savoir du jour">
+        <div className="home-insight-skeleton" />
+        <div className="home-insight-skeleton" />
+        <div className="home-insight-skeleton" />
       </div>
     );
   }
@@ -60,14 +62,15 @@ export function HomeInsightCarousel({
         }}
       >
         {insights.map((item) => (
-          <article
-            key={item.id}
-            className="home-insight-card"
-            style={{ background: `linear-gradient(180deg, ${item.gradient[0]}, ${item.gradient[1]})` }}
-          >
-            <span className="home-insight-tag">{item.tag}</span>
-            <p className="home-insight-body">{item.body}</p>
-          </article>
+          <div key={item.id} className="home-insight-slide">
+            <article
+              className="home-insight-card"
+              style={{ background: `linear-gradient(180deg, ${item.gradient[0]}, ${item.gradient[1]})` }}
+            >
+              <span className="home-insight-tag">{item.tag}</span>
+              <p className="home-insight-body">{item.body}</p>
+            </article>
+          </div>
         ))}
       </div>
       <div className="home-dots">

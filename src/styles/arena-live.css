@@ -1,0 +1,309 @@
+.arena-live {
+  min-height: 100svh;
+  padding: 20px 16px 32px;
+  color: #212121;
+  background:
+    radial-gradient(900px 420px at 0% -10%, rgba(55, 121, 255, 0.16), transparent 50%),
+    radial-gradient(700px 380px at 100% 0%, rgba(255, 159, 28, 0.2), transparent 46%),
+    linear-gradient(#fff8e8, #f6f7fb 42%, #ffffff);
+}
+
+.arena-live-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 920px;
+  margin: 0 auto 12px;
+}
+
+.arena-live-top h1 {
+  margin: 0;
+  font-size: 1.35rem;
+  line-height: 1.15;
+}
+
+.arena-live-kicker {
+  margin: 0 0 2px;
+  color: #295ecc;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.arena-live-back,
+.arena-live-count {
+  border: 0;
+  border-radius: 999px;
+  background: #1f2261;
+  color: #fff;
+  font-weight: 800;
+  padding: 8px 12px;
+}
+
+.arena-live-count {
+  margin-left: auto;
+  background: #ff9f1c;
+  color: #1f2261;
+}
+
+.arena-live-pips {
+  display: flex;
+  gap: 6px;
+  max-width: 920px;
+  margin: 0 auto 16px;
+}
+
+.arena-live-pips span {
+  height: 6px;
+  flex: 1;
+  border-radius: 99px;
+  background: #ececf1;
+}
+
+.arena-live-pips span.is-done { background: #12d18e; }
+.arena-live-pips span.is-now { background: #3779ff; animation: arena-pip 1s ease-in-out infinite; }
+
+.arena-versus {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  max-width: 920px;
+  margin: 0 auto 16px;
+}
+
+.arena-fighter {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 16px 10px 14px;
+  border: 0;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 0 12px 30px rgba(31, 34, 97, 0.08);
+  text-align: center;
+  animation: arena-rise 0.45s ease both;
+}
+
+.arena-fighter:nth-child(2) { animation-delay: 0.08s; }
+
+.arena-fighter strong { font-size: 1rem; }
+.arena-fighter p { margin: 0; color: #5c6270; font-size: 0.85rem; }
+.arena-fighter b {
+  font-size: 1.8rem;
+  line-height: 1;
+  color: #1f2261;
+  animation: arena-score 0.35s ease;
+}
+
+.arena-fighter.is-waiting {
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow: none;
+  border: 1px dashed #c9c4ef;
+}
+
+.arena-avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  object-fit: cover;
+  background: linear-gradient(160deg, #3779ff, #1f2261);
+  color: #fff;
+  font-size: 1.4rem;
+  font-weight: 900;
+}
+
+.arena-avatar.is-ghost {
+  background: #ececf1;
+  animation: arena-pip 1.4s ease-in-out infinite;
+}
+
+.arena-call {
+  max-width: 720px;
+  margin: 0 auto 16px;
+  padding: 18px;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: 0 16px 40px rgba(31, 34, 97, 0.1);
+  animation: arena-rise 0.35s ease;
+}
+
+.arena-call h2 { margin: 6px 0 8px; font-size: 1.25rem; }
+.arena-call-who { margin: 0; color: #5c6270; }
+.arena-call-answer {
+  margin: 10px 0;
+  padding: 14px;
+  border-radius: 16px;
+  background: #3779ff;
+  color: #fff;
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+.arena-call-key { margin: 0 0 12px; color: #295ecc; font-weight: 700; }
+
+.arena-verdict { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+.arena-verdict-btn,
+.arena-send {
+  border: 0;
+  border-radius: 18px;
+  min-height: 56px;
+  font-size: 1.05rem;
+  font-weight: 900;
+  cursor: pointer;
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+
+.arena-verdict-btn:active:not(:disabled),
+.arena-send:active:not(:disabled) { transform: scale(0.97); }
+
+.arena-verdict-btn:disabled,
+.arena-send:disabled { opacity: 0.45; cursor: default; }
+
+.arena-verdict-btn.is-true { background: #12d18e; color: #083222; }
+.arena-verdict-btn.is-false { background: #f75555; color: #fff; }
+
+.arena-send {
+  display: block;
+  width: min(100%, 720px);
+  margin: 0 auto;
+  background: rgba(255, 215, 0, 0.92);
+  color: #1f2261;
+  box-shadow: 0 10px 0 #543acc;
+}
+
+.arena-wait {
+  max-width: 720px;
+  margin: 24px auto;
+  text-align: center;
+}
+
+.arena-wait > p { font-size: 1.05rem; font-weight: 700; }
+
+.arena-radar {
+  width: 120px;
+  height: 120px;
+  margin: 0 auto 12px;
+  position: relative;
+}
+
+.arena-radar span {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 3px solid rgba(55, 121, 255, 0.35);
+  animation: arena-radar 1.8s ease-out infinite;
+}
+
+.arena-radar span:last-child { animation-delay: 0.6s; }
+
+.arena-question-banner {
+  margin: 0 auto 8px;
+  max-width: 720px;
+  text-align: center;
+  font-weight: 800;
+  color: #1f2261;
+}
+
+.arena-question-play .arena-live-error { text-align: center; }
+
+.arena-live-error {
+  max-width: 720px;
+  margin: 8px auto;
+  color: #9d1730;
+  font-weight: 700;
+}
+
+.arena-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+
+.arena-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: rgba(31, 34, 97, 0.46);
+}
+
+.arena-modal-card {
+  position: relative;
+  width: min(100%, 420px);
+  padding: 22px;
+  border-radius: 24px;
+  background: #fff;
+  text-align: center;
+  animation: arena-rise 0.28s ease;
+}
+
+.arena-modal-card .arena-avatar { margin: 0 auto 8px; }
+.arena-modal-card ul {
+  list-style: none;
+  margin: 12px 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.arena-modal-card li {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #f5f5f5;
+  font-weight: 700;
+}
+
+.arena-result {
+  margin: 0 0 16px;
+  padding: 18px;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: 0 16px 40px rgba(31, 34, 97, 0.1);
+  animation: arena-rise 0.4s ease;
+}
+
+.arena-result h2 { margin: 4px 0; }
+.arena-result-scores {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 12px 0;
+}
+.arena-result-scores article {
+  display: grid;
+  gap: 2px;
+  padding: 12px;
+  border-radius: 16px;
+  background: #f6f7fb;
+}
+.arena-result-scores strong { display: block; }
+.arena-result-scores b { font-size: 1.6rem; color: #1f2261; }
+.arena-result.is-win { outline: 3px solid #12d18e; }
+.arena-result.is-lose { outline: 3px solid #ff9f1c; }
+
+@keyframes arena-rise {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes arena-score {
+  from { transform: scale(1.25); }
+  to { transform: none; }
+}
+
+@keyframes arena-pip {
+  50% { opacity: 0.45; }
+}
+
+@keyframes arena-radar {
+  from { transform: scale(0.45); opacity: 0.8; }
+  to { transform: scale(1); opacity: 0; }
+}

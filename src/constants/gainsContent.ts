@@ -181,13 +181,13 @@ export const GAINS_HOW_STEPS: GainsHowStep[] = [
     id: 'h3',
     icon: 'award',
     title: 'Monte au classement',
-    body: 'Chaque semaine repart : concentre-toi sur le Top 10 pour maximiser tes chances cash.',
+    body: 'Le #1 du classement gagne. Vise le sommet chaque période (semaine, mois, année) pour le cash.',
   },
   {
     id: 'h4',
     icon: 'flame',
     title: 'Garde ta série',
-    body: '3, 7, 14 puis 30 jours débloquent des bonus points automatiques.',
+    body: 'Maintiens ta série jour après jour. Les paliers 3 / 7 / 14 / 30 jours affichent les bonus à venir.',
   },
 ];
 

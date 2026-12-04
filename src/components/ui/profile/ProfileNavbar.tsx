@@ -16,6 +16,15 @@ export function ProfileNavbar() {
         <button
           type="button"
           className="profile-icon-btn"
+          aria-label="Carnet et badges"
+          title="Carnet et badges"
+          onClick={() => navigate(Routes.CARNET)}
+        >
+          <Icon name="book-open" size={22} color="#212121" />
+        </button>
+        <button
+          type="button"
+          className="profile-icon-btn"
           aria-label="Réseau"
           onClick={() => navigate(Routes.NETWORK)}
         >

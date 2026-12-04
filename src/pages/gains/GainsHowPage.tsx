@@ -11,6 +11,9 @@ export function GainsHowPage() {
           <section className="gains-how-hero gains-fade">
             <h2>Joue stratégiquement</h2>
             <p>Combine Quiz Express, défis et série pour maximiser tes points et viser le cash.</p>
+            <p className="gains-how-rule">
+              Règle simple : <strong>le #1 du classement gagne</strong>.
+            </p>
           </section>
           <GainsExpressCta />
         </div>

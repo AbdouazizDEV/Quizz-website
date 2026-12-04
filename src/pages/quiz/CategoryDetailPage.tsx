@@ -18,7 +18,10 @@ export function CategoryDetailPage() {
   const sortLabel = sort === 'default' ? 'Par défaut' : 'Plus récents';
   const { data, loading, error, refetch } = useCategoryDetail(slug, sort);
   const token = useAuthStore((s) => s.token);
-  const coverUri = useMemo(() => (slug ? getCategoryCoverUrl(slug) : ''), [slug]);
+  const coverUri = useMemo(
+    () => (slug ? getCategoryCoverUrl(slug, data?.category.coverUrl) : ''),
+    [slug, data?.category.coverUrl],
+  );
 
   const onBack = useCallback(() => {
     if (window.history.length > 1) {

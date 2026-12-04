@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 
+/** Spot produit : privilégier une vidéo cas d’usage (UI / parcours) sans personnes. */
 export const ABOUT_SPOT_VIDEO_URL =
-  'https://res.cloudinary.com/dhivn2ahm/video/upload/v1788049321/WhatsApp_Video_2026-08-30_at_00.19.59_gafndb.mp4';
+  'https://res.cloudinary.com/agevgpfn/video/upload/v1794379638/Quizz.mp4';
 
 type LandingSpotVideoProps = {
   label: string;

@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 
+import { ArenaAccessEntry } from '@components/ui/arena/ArenaAccessEntry';
 import { DefisActionTiles } from '@components/ui/defis/DefisActionTiles';
 import { DefisFeaturedChallengeCard } from '@components/ui/defis/DefisFeaturedChallengeCard';
 import { DefisNavbar } from '@components/ui/defis/DefisNavbar';
@@ -40,6 +41,7 @@ export function DefisHubPage() {
     <div className="defis-page defis-hub">
       <DefisNavbar title="Défis" onBack={() => navigate(Routes.HOME)} />
       <p className="defis-hub-intro">Challenge hebdo, tournois et duels — joue, grimpe, gagne.</p>
+      <ArenaAccessEntry className="defis-hub-arena" />
       {isLoading && !data ? <DefisStateViews loading /> : null}
       {error && !data ? (
         <DefisStateViews error={error instanceof Error ? error : String(error)} onRetry={() => void refetch()} />

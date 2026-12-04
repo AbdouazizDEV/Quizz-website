@@ -84,7 +84,7 @@ export const TERMS_OF_SERVICE: LegalSection[] = [
     title: '2. Compte utilisateur',
     paragraphs: [
       'Vous devez fournir des informations exactes lors de l’inscription et maintenir la confidentialité de vos identifiants.',
-      'La connexion via Google est réservée aux utilisateurs disposant déjà d’un compte Quizz+. Sinon, vous devez d’abord vous inscrire via le parcours prévu à cet effet.',
+      'Vous pouvez créer un compte ou vous connecter via Google. Lors d’une première connexion Google, un compte Quizz+ est créé avec les informations de base fournies par Google ; des informations complémentaires peuvent ensuite vous être demandées.',
       'Vous êtes responsable de toute activité réalisée depuis votre compte.',
     ],
   },

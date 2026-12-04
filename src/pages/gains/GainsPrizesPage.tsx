@@ -12,7 +12,10 @@ export function GainsPrizesPage() {
           </span>
           <p className="gains-prizes-kicker">Cash prizes</p>
           <h2>Les récompenses du classement officiel</h2>
-          <p>Selon le classement officiel Quizz+ — semaine, mois et année.</p>
+          <p>
+            Classement Quizz+ (hors Arena) — semaine, mois et année. Les podiums Arena sont publiés
+            séparément après confirmation.
+          </p>
         </section>
 
         <div className="gains-prizes-main">
@@ -43,11 +46,14 @@ export function GainsPrizesPage() {
                 <p>{offer}</p>
               </div>
             ))}
+            <p className="gains-partners-footnote">Aperçu — offres actives après validation partenaire.</p>
           </section>
         </div>
       </div>
 
-      <p className="gains-prizes-footnote">Selon le classement officiel Quizz+.</p>
+      <p className="gains-prizes-footnote">
+        Montants classement officiel Quizz+ (25k / 100k / 500k FCFA). Distincts des lots Arena.
+      </p>
     </GainsPageShell>
   );
 }

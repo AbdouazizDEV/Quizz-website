@@ -8,11 +8,13 @@ import './styles/landing.css';
 import './styles/home.css';
 import './styles/categories.css';
 import './styles/quiz-play.css';
+import './styles/arena-live.css';
 import './styles/defis.css';
 import './styles/gains-profile.css';
 import './styles/network.css';
 import './styles/legal.css';
 import './styles/badges.css';
+import './styles/surface-pages.css';
 
 registerSW({ immediate: true });
 

@@ -1,6 +1,8 @@
 export const Routes = {
   SPLASH: '/',
   LANDING: '/accueil',
+  /** Quiz Express démo 5 questions (visiteurs, sans compte). */
+  TRY_EXPRESS: '/essayer',
   WALKTHROUGH: '/walkthrough',
   LOGIN: '/login',
   FORGOT_PASSWORD: '/forgot-password',
@@ -9,6 +11,9 @@ export const Routes = {
   CREATE_ACCOUNT_TYPE: '/create-account-type',
   CREATE_ACCOUNT_WORKPLACE: '/create-account-workplace',
   CREATE_ACCOUNT_PROFILE: '/create-account-profile',
+  COMPLETE_ACCOUNT_TYPE: '/complete-account-type',
+  COMPLETE_ACCOUNT_WORKPLACE: '/complete-account-workplace',
+  COMPLETE_ACCOUNT_PROFILE: '/complete-account-profile',
   REGISTER: '/register',
   AUTH_EMAIL_CALLBACK: '/auth/callback',
   PRIVACY: '/privacy',
@@ -16,6 +21,7 @@ export const Routes = {
   HOME: '/home',
   DEFIS: '/defis',
   CATEGORIES: '/categories',
+  EXPRESS: '/express',
   SCOREBOARD: '/scoreboard',
   PLAYERS: '/players',
   PROFILE: '/profile',
@@ -56,6 +62,7 @@ export function buildQuizEntryHref(
     challengeId?: string | null;
     competitionId?: string | null;
     matchId?: string | null;
+    arenaUniverse?: string | null;
   },
 ): string {
   const id = encodeURIComponent(quizId);
@@ -65,6 +72,7 @@ export function buildQuizEntryHref(
   if (options?.challengeId) params.set('challengeId', options.challengeId);
   if (options?.competitionId) params.set('competitionId', options.competitionId);
   if (options?.matchId) params.set('matchId', options.matchId);
+  if (options?.arenaUniverse) params.set('arenaUniverse', options.arenaUniverse);
   const qs = params.toString();
   return qs ? `/quiz/${id}?${qs}` : `/quiz/${id}`;
 }

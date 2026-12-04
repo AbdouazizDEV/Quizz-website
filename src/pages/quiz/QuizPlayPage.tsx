@@ -12,6 +12,7 @@ import { recordChallengeParticipation } from '@services/defis/participateChallen
 import { submitDuelScore } from '@services/defis/duelRepository';
 import { submitCompetitionMatchScore } from '@services/defis/competitionRepository';
 import { invalidateAuthMeCache } from '@services/auth/authMeRepository';
+import { apiClient } from '@services/api/apiClient';
 import { getQuizSessionPersistence } from '@services/quiz/session/quizSessionPersistenceInstance';
 import { triggerQuizCorrectFeedback } from '@services/quiz/play/triggerQuizCorrectFeedback';
 import { triggerQuizWrongFeedback } from '@services/quiz/play/triggerQuizWrongFeedback';
@@ -47,6 +48,8 @@ export function QuizPlayPage() {
   const competitionId =
     useQuizPlaySessionStore((s) => s.competitionId) ?? params.get('competitionId');
   const matchId = useQuizPlaySessionStore((s) => s.matchId) ?? params.get('matchId');
+  const isExpress = params.get('express') === '1';
+  const arenaUniverse = params.get('arenaUniverse');
   const expiredForQuestionRef = useRef(false);
   const correctFeedbackKeyRef = useRef<string | null>(null);
   const wrongFeedbackKeyRef = useRef<string | null>(null);
@@ -203,11 +206,16 @@ export function QuizPlayPage() {
       }
     }
 
+    // QZ-223 : les missions Arena se jouent via /arena/missions/:universe/play (/attempt),
+    // plus via le lecteur catalogue ni quiz-complete.
+
     const qs = new URLSearchParams();
     if (duelId) qs.set('duelId', duelId);
     if (challengeId) qs.set('challengeId', challengeId);
     if (competitionId) qs.set('competitionId', competitionId);
     if (matchId) qs.set('matchId', matchId);
+    if (arenaUniverse) qs.set('arenaUniverse', arenaUniverse);
+    if (isExpress) qs.set('express', '1');
     navigate(`/quiz/${quizId}/congrats${qs.toString() ? `?${qs}` : ''}`, { replace: true });
   };
 

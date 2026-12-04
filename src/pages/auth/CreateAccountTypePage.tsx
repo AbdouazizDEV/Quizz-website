@@ -41,9 +41,11 @@ export function CreateAccountTypePage() {
           <h1 className="auth-title create-title">
             Quel type de compte
             <br />
-            aimez-vous créer ? 👦
+            te correspond ?
           </h1>
-          <p className="auth-subtitle auth-subtitle--onb">Vous pouvez l&apos;ignorer si vous n&apos;êtes pas sûr.</p>
+          <p className="auth-subtitle auth-subtitle--onb">
+            Personnel, prof, étudiant ou pro — tu pourras l’ajuster plus tard.
+          </p>
         </div>
         <div className="auth-options">
           {OPTIONS.map((option) => (

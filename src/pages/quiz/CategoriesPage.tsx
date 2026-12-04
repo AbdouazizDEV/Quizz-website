@@ -66,7 +66,17 @@ export function CategoriesPage() {
 
   return (
     <div className="cat-page cat-list-page">
-      <StatisticsNavbar title="Top catégories" onBack={onBack} onSearch={onSearch} />
+      <StatisticsNavbar title="Jouer" onBack={onBack} onSearch={onSearch} />
+      <button
+        type="button"
+        className="cat-express-banner"
+        onClick={() => navigate(Routes.EXPRESS)}
+      >
+        <span className="cat-express-banner-kicker">Quiz Express</span>
+        <strong>Entraînement 5 ou 10 questions</strong>
+        <span className="cat-express-banner-meta">Résultat de session · hors classement Arena</span>
+      </button>
+      <h2 className="cat-section-title">Top catégories</h2>
       {categories.length === 0 ? (
         <p className="cat-empty">Aucune catégorie disponible pour le moment.</p>
       ) : (
@@ -76,6 +86,7 @@ export function CategoriesPage() {
               key={cat.id}
               name={cat.name}
               slug={cat.slug}
+              coverUrl={cat.coverUrl}
               onPress={() => goCategory(cat.slug, cat.name)}
             />
           ))}

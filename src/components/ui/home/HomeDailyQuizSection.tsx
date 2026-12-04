@@ -1,3 +1,4 @@
+import { useRef, useState } from 'react';
 import type { DailyQuizCard, DailyQuizSlot } from '@app-types/dailyQuiz.types';
 import { Icon } from '@components/ui/Icon';
 import { formatLevelCodeLabel } from '@utils/levelDisplay';
@@ -26,6 +27,21 @@ export function HomeDailyQuizSection({
   error,
   onPressQuiz,
 }: HomeDailyQuizSectionProps) {
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const ignoreScroll = useRef(false);
+  const [activeIndex, setActiveIndex] = useState(0);
+
+  const goTo = (index: number) => {
+    const el = trackRef.current;
+    if (!el) return;
+    ignoreScroll.current = true;
+    setActiveIndex(index);
+    el.scrollTo({ left: index * el.clientWidth, behavior: 'smooth' });
+    window.setTimeout(() => {
+      ignoreScroll.current = false;
+    }, 450);
+  };
+
   if (loading) {
     return <div className="home-loading">Chargement…</div>;
   }
@@ -40,13 +56,25 @@ export function HomeDailyQuizSection({
 
   return (
     <div className="home-daily-quiz-col">
+      <div
+        ref={trackRef}
+        className="home-daily-quiz-track"
+        aria-label="Quizz du jour"
+        onScroll={(event) => {
+          if (ignoreScroll.current) return;
+          const target = event.currentTarget;
+          if (target.scrollWidth <= target.clientWidth + 8) return;
+          const idx = Math.round(target.scrollLeft / Math.max(1, target.clientWidth));
+          setActiveIndex(Math.max(0, Math.min(idx, quizzes.length - 1)));
+        }}
+      >
       {quizzes.map((quiz) => {
         const disabled = !quiz.isPlayable;
         const meta = `${quiz.questionCount} questions · ${difficultyLabel(quiz.difficultyLevel)}`;
 
         return (
+          <div key={`${quiz.slot}-${quiz.id}`} className="home-daily-quiz-slide">
           <button
-            key={`${quiz.slot}-${quiz.id}`}
             type="button"
             className={`home-daily-quiz-row${disabled ? ' is-disabled' : ''}`}
             disabled={disabled}
@@ -74,8 +102,24 @@ export function HomeDailyQuizSection({
               <Icon name="chevron-right" size={18} color="#A1A1AA" />
             )}
           </button>
+          </div>
         );
       })}
+      </div>
+      {quizzes.length > 1 ? (
+        <div className="home-daily-quiz-dots">
+          {quizzes.map((quiz, idx) => (
+            <button
+              key={`${quiz.slot}-${quiz.id}`}
+              type="button"
+              className={idx === activeIndex ? 'is-active' : ''}
+              aria-label={`Afficher le quiz ${idx + 1} sur ${quizzes.length}`}
+              aria-current={idx === activeIndex ? 'true' : undefined}
+              onClick={() => goTo(idx)}
+            />
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }
