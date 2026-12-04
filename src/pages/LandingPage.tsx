@@ -1,283 +1,394 @@
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import clsx from 'clsx';
-import { LandingDeck } from '@components/landing/LandingDeck';
-import { LandingSpotVideo } from '@components/landing/LandingSpotVideo';
+
+import { LandingCategoryIcon } from '@components/landing/LandingCategoryIcon';
 import {
   CONTACT_EMAIL,
+  LANDING_CATEGORIES,
   LANDING_COPY,
-  LANDING_PARTNERS,
 } from '@constants/landingCopy';
 import { Routes } from '@constants/Routes';
-import { useInViewOnce } from '@hooks/useInViewOnce';
-
-// Bascule FR/EN désactivée — contenu français statique.
-// const LANG_KEY = 'quizz.landing.lang';
-
-function Reveal({
-  className,
-  children,
-}: {
-  className?: string;
-  children: ReactNode;
-}) {
-  const { ref, visible } = useInViewOnce<HTMLDivElement>();
-  return (
-    <div ref={ref} className={clsx(className, 'lp-reveal', visible && 'lp-reveal--on')}>
-      {children}
-    </div>
-  );
-}
 
 export function LandingPage() {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [message, setMessage] = useState('');
-  const [sentHint, setSentHint] = useState(false);
-
+  const [activeCategory, setActiveCategory] = useState<(typeof LANDING_CATEGORIES)[number]['key']>(
+    LANDING_CATEGORIES[0].key,
+  );
   const t = LANDING_COPY.fr;
   const year = useMemo(() => new Date().getFullYear(), []);
+  const selected =
+    LANDING_CATEGORIES.find((c) => c.key === activeCategory) ?? LANDING_CATEGORIES[0];
 
   useEffect(() => {
-    document.documentElement.lang = 'fr';
+    const root = document.documentElement;
+    const prevPad = root.style.scrollPaddingTop;
+    root.lang = 'fr';
+    root.style.scrollPaddingTop = '115px';
+    document.title = 'Quizz+ — Présentation';
+    return () => {
+      root.style.scrollPaddingTop = prevPad;
+    };
   }, []);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
+    document.body.style.overflow = menuOpen ? 'hidden' : '';
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [menuOpen]);
 
   const scrollTo = (id: string) => {
     setMenuOpen(false);
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
-  const onContact = (event: FormEvent) => {
-    event.preventDefault();
-    const subject = encodeURIComponent(`[Quizz+] ${name.trim() || 'Contact'}`);
-    const body = encodeURIComponent(
-      `${message.trim()}\n\n—\n${name.trim()}\n${email.trim()}`,
-    );
-    window.location.href = `mailto:${CONTACT_EMAIL}?subject=${subject}&body=${body}`;
-    setSentHint(true);
+  const openMail = (subject: string) => {
+    const encoded = encodeURIComponent(subject);
+    window.location.href = `mailto:${CONTACT_EMAIL}?subject=${encoded}`;
   };
-
-  // const toggleLang = () => setLang((prev) => (prev === 'fr' ? 'en' : 'fr'));
 
   return (
     <div className="lp-root">
-      <div className="lp-noise" aria-hidden />
-      <div className="lp-grid" aria-hidden />
-
-      <header className={clsx('lp-nav', scrolled && 'lp-nav--solid')}>
-        <a href="#accueil" className="lp-brand" onClick={(e) => { e.preventDefault(); scrollTo('accueil'); }}>
-          <img src="/assets/icons/logo.png" alt="Quizz+" width={36} height={36} />
-          <span>Quizz+</span>
-        </a>
-
-        <nav className={clsx('lp-nav-links', menuOpen && 'lp-nav-links--open')} aria-label="Navigation">
-          <button type="button" onClick={() => scrollTo('accueil')}>{t.nav.home}</button>
-          <button type="button" onClick={() => scrollTo('apropos')}>{t.nav.about}</button>
-          <button type="button" onClick={() => scrollTo('partenaires')}>{t.nav.partners}</button>
-          <button type="button" onClick={() => scrollTo('contact')}>{t.nav.contact}</button>
-        </nav>
-
-        <div className="lp-nav-actions">
-          {/* <button type="button" className="lp-lang" onClick={toggleLang} aria-label="Language">
-            {lang === 'fr' ? 'EN' : 'FR'}
-          </button> */}
-          <Link to={Routes.LOGIN} className="lp-btn lp-btn--ghost">{t.nav.login}</Link>
-          <Link to={Routes.LOGIN} className="lp-btn lp-btn--gold">{t.nav.play}</Link>
-          <button
-            type="button"
-            className="lp-burger"
-            aria-label="Menu"
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen((v) => !v)}
+      <header className="lp-nav-shell">
+        <div className="lp-wrap lp-nav">
+          <a
+            href="#accueil"
+            className="lp-brand"
+            aria-label="Quizz+ accueil"
+            onClick={(e) => {
+              e.preventDefault();
+              scrollTo('accueil');
+            }}
           >
-            <span />
-            <span />
-          </button>
+            <img src="/assets/icons/logo.png" alt="" width={36} height={36} />
+            <span className="lp-brand-text">
+              uizz<span>+</span>
+            </span>
+          </a>
+
+          <div
+            className={clsx('lp-nav-backdrop', menuOpen && 'lp-nav-backdrop--open')}
+            aria-hidden={!menuOpen}
+            onClick={() => setMenuOpen(false)}
+          />
+
+          <nav
+            id="lp-mobile-nav"
+            className={clsx('lp-nav-links', menuOpen && 'lp-nav-links--open')}
+            aria-label="Navigation principale"
+          >
+            <button type="button" style={{ '--i': 0 } as CSSProperties} onClick={() => scrollTo('comment-jouer')}>
+              {t.nav.how}
+            </button>
+            <button type="button" style={{ '--i': 1 } as CSSProperties} onClick={() => scrollTo('univers')}>
+              {t.nav.themes}
+            </button>
+            <button type="button" style={{ '--i': 2 } as CSSProperties} onClick={() => scrollTo('challenges')}>
+              {t.nav.challenges}
+            </button>
+            <button type="button" style={{ '--i': 3 } as CSSProperties} onClick={() => scrollTo('partenaires')}>
+              {t.nav.partners}
+            </button>
+            <button type="button" style={{ '--i': 4 } as CSSProperties} onClick={() => scrollTo('contact')}>
+              {t.nav.contact}
+            </button>
+            <div className="lp-nav-mobile-cta" style={{ '--i': 5 } as CSSProperties}>
+              <Link to={Routes.LOGIN} className="lp-btn lp-btn--ghost lp-btn--small" onClick={() => setMenuOpen(false)}>
+                {t.nav.login}
+              </Link>
+              <Link to={Routes.TRY_EXPRESS} className="lp-btn lp-btn--gold lp-btn--small" onClick={() => setMenuOpen(false)}>
+                {t.nav.try}
+              </Link>
+            </div>
+          </nav>
+
+          <div className="lp-nav-actions">
+            <Link to={Routes.LOGIN} className="lp-btn lp-btn--ghost lp-btn--small lp-nav-desktop-only">
+              {t.nav.login}
+            </Link>
+            <Link to={Routes.TRY_EXPRESS} className="lp-btn lp-btn--gold lp-btn--small lp-nav-desktop-only">
+              {t.nav.try}
+            </Link>
+            <button
+              type="button"
+              className={clsx('lp-burger', menuOpen && 'lp-burger--open')}
+              aria-expanded={menuOpen}
+              aria-controls="lp-mobile-nav"
+              aria-label={menuOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
+              onClick={() => setMenuOpen((v) => !v)}
+            >
+              <span />
+              <span />
+              <span />
+            </button>
+          </div>
         </div>
       </header>
 
       <main>
-        <section id="accueil" className="lp-hero">
-          <div className="lp-hero-copy">
-            <p className="lp-kicker">
-              <span className="lp-kicker-dot" />
-              {t.hero.kicker}
-            </p>
-            <h1 className="lp-hero-title">
-              <span>{t.hero.titleBefore}</span>{' '}
-              <em>{t.hero.titleAccent}</em>{' '}
-              <span className="lp-hero-title-end">{t.hero.titleAfter}</span>
-            </h1>
-            <p className="lp-hero-lead">{t.hero.lead}</p>
-            <div className="lp-hero-cta">
-              <Link to={Routes.LOGIN} className="lp-btn lp-btn--gold lp-btn--lg">
-                {t.hero.ctaPrimary}
-              </Link>
-              <Link to={Routes.CREATE_ACCOUNT_TYPE} className="lp-btn lp-btn--outline lp-btn--lg">
-                {t.hero.ctaSecondary}
-              </Link>
-            </div>
-            <ul className="lp-chips">
-              <li>{t.hero.chipLive}</li>
-              <li>{t.hero.chipWins}</li>
-              <li>{t.hero.chipFriends}</li>
-            </ul>
-          </div>
-          <LandingDeck />
-        </section>
-
-        <div className="lp-ticker" aria-hidden>
-          <div className="lp-ticker-track">
-            {Array.from({ length: 2 }).map((_, loop) => (
-              <div key={`tick-${loop}`} className="lp-ticker-group">
-                <span>Quiz</span>
-                <span>·</span>
-                <span>Duels</span>
-                <span>·</span>
-                <span>Tournois</span>
-                <span>·</span>
-                <span>Gains</span>
-                <span>·</span>
-                <span>Classements</span>
-                <span>·</span>
-                <span>Quizz+</span>
-                <span>·</span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <section id="apropos" className="lp-section lp-about">
-          <Reveal>
-            <p className="lp-kicker">{t.about.kicker}</p>
-            <h2 className="lp-section-title">{t.about.title}</h2>
-          </Reveal>
-          <Reveal className="lp-spot-wrap">
-            <LandingSpotVideo
-              label={t.about.videoLabel}
-              liveLabel={t.about.videoLive}
-              brandLeft={t.about.videoBrandLeft}
-              brandRight={t.about.videoBrandRight}
+        <section className="lp-hero" id="accueil">
+          <div className="lp-hero-media lp-hero-media--desktop" aria-hidden>
+            <img
+              src="https://res.cloudinary.com/dhivn2ahm/image/upload/v1795671434/1_rnhtcd.gif"
+              alt=""
+              width={1280}
+              height={720}
+              decoding="async"
+              fetchPriority="high"
             />
-          </Reveal>
-          <Reveal>
-            <div className="lp-about-grid">
-              <div className="lp-about-prose">
-                <p>{t.about.p1}</p>
-                <p>{t.about.p2}</p>
+          </div>
+          <div className="lp-hero-scrim" aria-hidden />
+          <div className="lp-wrap lp-hero-grid">
+            <div className="lp-hero-copy">
+              <p className="lp-eyebrow lp-gold">{t.hero.eyebrow}</p>
+              <h1>
+                {t.hero.titleLine1}
+                <br />
+                {t.hero.titleLine2Before} <em>{t.hero.titleAccent}</em>
+              </h1>
+              <p className="lp-intro">{t.hero.lead}</p>
+              <div className="lp-hero-actions">
+                <Link to={Routes.TRY_EXPRESS} className="lp-btn lp-btn--gold">
+                  {t.hero.cta}
+                </Link>
+                <button type="button" className="lp-text-link" onClick={() => scrollTo('comment-jouer')}>
+                  {t.hero.secondary}
+                </button>
               </div>
-              <ol className="lp-about-points">
-                {t.about.points.map((item) => (
-                  <li key={item.n}>
-                    <span className="lp-about-n">{item.n}</span>
-                    <div>
-                      <strong>{item.t}</strong>
-                      <p>{item.d}</p>
-                    </div>
-                  </li>
+              <div className="lp-hero-bottom">
+                {t.hero.pills.map((pill) => (
+                  <span key={pill}>{pill}</span>
                 ))}
-              </ol>
+              </div>
             </div>
-          </Reveal>
+          </div>
+          <div className="lp-hero-media lp-hero-media--mobile" aria-hidden>
+            <img
+              src="https://res.cloudinary.com/dhivn2ahm/image/upload/v1795669968/Gemini_Generated_Gif_ki38uqki38uqki38_hvlsb8.gif"
+              alt=""
+              width={640}
+              height={640}
+              decoding="async"
+              loading="lazy"
+            />
+          </div>
         </section>
 
-        <section id="partenaires" className="lp-section lp-partners">
-          <Reveal>
-            <p className="lp-kicker">{t.partners.kicker}</p>
-            <h2 className="lp-section-title">{t.partners.title}</h2>
-            <p className="lp-section-lead">{t.partners.lead}</p>
-          </Reveal>
-          <div className="lp-marquee">
-            <div className="lp-marquee-track">
-              {[0, 1].map((loop) => (
-                <ul key={`m-${loop}`} className="lp-partner-list">
-                  {LANDING_PARTNERS.map((p) => (
-                    <li key={`${loop}-${p.id}`} className="lp-partner-card">
-                      <span className="lp-partner-mark">{p.mark}</span>
-                      <span className="lp-partner-name">{p.name}</span>
-                    </li>
-                  ))}
-                </ul>
+        <section id="comment-jouer">
+          <div className="lp-wrap">
+            <div className="lp-section-heading">
+              <div>
+                <p className="lp-eyebrow">{t.how.eyebrow}</p>
+                <h2>
+                  {t.how.titleLine1}
+                  <br />
+                  {t.how.titleLine2}
+                </h2>
+              </div>
+              <p className="lp-aside">{t.how.aside}</p>
+            </div>
+            <div className="lp-steps">
+              {t.how.steps.map((step) => (
+                <article key={step.title} className="lp-step">
+                  <div className="lp-step-symbol" aria-hidden>
+                    {step.symbol}
+                  </div>
+                  <h3>{step.title}</h3>
+                  <p>{step.text}</p>
+                </article>
               ))}
             </div>
           </div>
         </section>
 
-        <section id="contact" className="lp-section lp-contact">
-          <Reveal className="lp-contact-panel">
-            <div className="lp-contact-intro">
-              <p className="lp-kicker">{t.contact.kicker}</p>
-              <h2 className="lp-section-title">{t.contact.title}</h2>
-              <p className="lp-section-lead">{t.contact.lead}</p>
-              <p className="lp-contact-hint">
-                {t.contact.hint}{' '}
-                <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
-              </p>
+        <section className="lp-themes" id="univers">
+          <div className="lp-wrap lp-themes-layout">
+            <div>
+              <p className="lp-eyebrow">{t.themes.eyebrow}</p>
+              <h2>{t.themes.title}</h2>
+              <p className="lp-intro">{t.themes.lead}</p>
             </div>
-            <form className="lp-contact-form" onSubmit={onContact}>
-              <label>
-                <span>{t.contact.name}</span>
-                <input value={name} onChange={(e) => setName(e.target.value)} required autoComplete="name" />
-              </label>
-              <label>
-                <span>{t.contact.email}</span>
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                  autoComplete="email"
-                />
-              </label>
-              <label className="lp-contact-message">
-                <span>{t.contact.message}</span>
-                <textarea
-                  value={message}
-                  onChange={(e) => setMessage(e.target.value)}
-                  required
-                  rows={4}
-                />
-              </label>
-              <button type="submit" className="lp-btn lp-btn--gold lp-btn--lg">
-                {t.contact.send}
+            <div>
+              <div className="lp-category-list" aria-label="Catégories de quiz">
+                {LANDING_CATEGORIES.map((cat) => (
+                  <button
+                    key={cat.key}
+                    type="button"
+                    className="lp-category"
+                    aria-pressed={activeCategory === cat.key}
+                    onClick={() => setActiveCategory(cat.key)}
+                  >
+                    <LandingCategoryIcon name={cat.icon} />
+                    {cat.title}
+                  </button>
+                ))}
+              </div>
+              <div className="lp-category-detail" aria-live="polite">
+                <h3>{selected.title}</h3>
+                <p>{selected.description}</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="lp-challenge" id="challenges">
+          <div className="lp-wrap lp-challenge-layout">
+            <div>
+              <p className="lp-eyebrow">{t.challenge.eyebrow}</p>
+              <h2>
+                {t.challenge.titleLine1}
+                <br />
+                {t.challenge.titleLine2}
+              </h2>
+              <p className="lp-intro">{t.challenge.lead}</p>
+              <button
+                type="button"
+                className="lp-btn lp-btn--outline"
+                onClick={() => openMail('Règles challenges Quizz+')}
+              >
+                {t.challenge.cta}
               </button>
-              {sentHint ? <p className="lp-contact-sent">{t.contact.sent}</p> : null}
-            </form>
-          </Reveal>
+            </div>
+            <div className="lp-challenge-visual">
+              <div>
+                <p className="lp-challenge-card-label">{t.challenge.cardLabel}</p>
+                <h3>
+                  {t.challenge.cardTitleLine1}
+                  <br />
+                  {t.challenge.cardTitleLine2}
+                </h3>
+                {t.challenge.checks.map((line) => (
+                  <div key={line} className="lp-checkline">
+                    {line}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="lp-different" id="pourquoi">
+          <div className="lp-wrap lp-different-layout">
+            <div>
+              <p className="lp-eyebrow lp-gold">{t.why.eyebrow}</p>
+              <h2>
+                {t.why.titleLine1}
+                <br />
+                {t.why.titleLine2}
+                <br />
+                {t.why.titleLine3}
+              </h2>
+              <p className="lp-intro">{t.why.lead}</p>
+            </div>
+            <div>
+              {t.why.items.map((item) => (
+                <article key={item.title} className="lp-difference-row">
+                  <div className="lp-difference-icon" aria-hidden>
+                    {item.icon}
+                  </div>
+                  <div>
+                    <h3>{item.title}</h3>
+                    <p>{item.text}</p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="lp-partners" id="partenaires">
+          <div className="lp-wrap lp-partners-content">
+            <div>
+              <p className="lp-eyebrow">{t.partners.eyebrow}</p>
+              <h2>
+                {t.partners.titleLine1}
+                <br />
+                {t.partners.titleLine2}
+              </h2>
+              <p className="lp-intro">{t.partners.lead}</p>
+            </div>
+            <div className="lp-partner-aside">
+              <button
+                type="button"
+                className="lp-btn lp-btn--dark"
+                onClick={() => openMail('Partenariat Quizz+')}
+              >
+                {t.partners.cta}
+              </button>
+              <p>{t.partners.aside}</p>
+            </div>
+          </div>
+        </section>
+
+        <section className="lp-faq" id="faq">
+          <div className="lp-wrap lp-faq-layout">
+            <div>
+              <p className="lp-eyebrow">{t.faq.eyebrow}</p>
+              <h2>
+                {t.faq.titleLine1}
+                <br />
+                {t.faq.titleLine2}
+              </h2>
+            </div>
+            <div>
+              {t.faq.items.map((item) => (
+                <details key={item.q}>
+                  <summary>{item.q}</summary>
+                  <p>{item.a}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="lp-contact" id="contact">
+          <div className="lp-wrap">
+            <div className="lp-contact-inner">
+              <div>
+                <h2>{t.contact.title}</h2>
+                <p>{t.contact.lead}</p>
+              </div>
+              <button
+                type="button"
+                className="lp-btn lp-btn--dark"
+                onClick={() => openMail('Contact Quizz+')}
+              >
+                {t.contact.cta}
+              </button>
+            </div>
+          </div>
         </section>
       </main>
 
       <footer className="lp-footer">
-        <div className="lp-footer-top">
-          <div className="lp-footer-brand">
-            <img src="/assets/icons/logo.png" alt="Quizz+" width={40} height={40} />
-            <div>
-              <strong>Quizz+</strong>
-              <p>{t.footer.tagline}</p>
-            </div>
+        <div className="lp-wrap lp-footer-inner">
+          <div>
+            <a
+              href="#accueil"
+              className="lp-brand lp-brand--footer"
+              aria-label="Quizz+ accueil"
+              onClick={(e) => {
+                e.preventDefault();
+                scrollTo('accueil');
+              }}
+            >
+              <img src="/assets/icons/logo.png" alt="" width={32} height={32} />
+              <span className="lp-brand-text">
+                uizz<span>+</span>
+              </span>
+            </a>
+            <p className="lp-footer-note">{t.footer.tagline}</p>
+            <p className="lp-footer-note">© {year} Quizz+. {t.footer.rights}</p>
           </div>
           <div className="lp-footer-links">
-            <Link to={Routes.LOGIN}>{t.footer.login}</Link>
-            <Link to={Routes.CREATE_ACCOUNT_TYPE}>{t.footer.register}</Link>
             <Link to={Routes.PRIVACY}>{t.footer.privacy}</Link>
             <Link to={Routes.TERMS}>{t.footer.terms}</Link>
-            <button type="button" onClick={() => scrollTo('contact')}>{t.nav.contact}</button>
+            <button type="button" onClick={() => scrollTo('contact')}>
+              {t.nav.contact}
+            </button>
+            <Link to={Routes.LOGIN}>{t.nav.login}</Link>
           </div>
-        </div>
-        <div className="lp-footer-bottom">
-          <span>© {year} Quizz+. {t.footer.rights}</span>
-          {/* <button type="button" className="lp-lang lp-lang--footer" onClick={toggleLang}>
-            {lang === 'fr' ? 'English' : 'Français'}
-          </button> */}
         </div>
       </footer>
     </div>

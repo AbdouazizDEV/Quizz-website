@@ -112,7 +112,7 @@ export function RegisterPage() {
           <h1 className="auth-title profile-title">Créer un compte ✏️</h1>
           <p className="auth-subtitle auth-subtitle--register">
             {showGoogle
-              ? 'Inscrivez-vous avec Google ou avec e-mail et mot de passe.'
+              ? 'Inscrivez-vous avec Google ou avec e-mail et mot de passe. Un formulaire complémentaire pourra suivre à la première connexion.'
               : 'Saisissez votre nom d&apos;utilisateur, e-mail et mot de passe.'}
           </p>
         </div>

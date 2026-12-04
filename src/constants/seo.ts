@@ -8,7 +8,7 @@ export const SITE_LOCALE = 'fr_FR';
 export const DEFAULT_OG_IMAGE_PATH = '/og-image.png';
 
 export const DEFAULT_SEO_TITLE =
-  'Quizz+ | Quiz en ligne, duels et gains — Afrique & francophonie';
+  'Quizz+ | Quiz en ligne, duels et gains';
 export const DEFAULT_SEO_DESCRIPTION =
   'Quizz+ est l’arène de quiz en ligne : culture générale, duels entre amis, tournois et gains. Joue, progresse et grimpe au classement.';
 

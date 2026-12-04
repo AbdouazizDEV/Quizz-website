@@ -27,7 +27,7 @@ export default defineConfig({
         name: 'Quizz+',
         short_name: 'Quizz+',
         description:
-          'Quiz en ligne, duels, tournois et gains — Afrique et francophonie.',
+          'Quiz en ligne, duels, tournois et gains — culture générale.',
         theme_color: '#F5A623',
         background_color: '#FFFFFF',
         display: 'standalone',

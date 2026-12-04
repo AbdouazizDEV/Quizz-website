@@ -38,6 +38,7 @@ export function GainsStreakBonuses({ streakDays }: GainsStreakBonusesProps) {
           );
         })}
       </div>
+      <p className="gains-streak-footnote">Les points bonus de série seront crédités bientôt — la série est déjà suivie.</p>
     </section>
   );
 }

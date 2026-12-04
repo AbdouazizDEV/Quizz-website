@@ -18,6 +18,7 @@ import { getAuthMeFromStore } from '@services/auth/authMeRepository';
 import { mapLoginUserToAuthMe } from '@services/auth/mapLoginToAuthMe';
 import { loginGateway } from '@services/auth/loginGatewayInstance';
 import { toFrenchPasswordAuthError } from '@services/auth/passwordAuthService';
+import { resolvePostAuthHref } from '@utils/postAuthRedirect';
 
 export function LoginPage() {
   const navigate = useNavigate();
@@ -56,7 +57,7 @@ export function LoginPage() {
         await signOutAndSyncStore();
         throw new Error('Profil introuvable après connexion.');
       }
-      navigate(Routes.HOME, { replace: true });
+      navigate(resolvePostAuthHref(getAuthMeFromStore()), { replace: true });
     },
     [navigate],
   );

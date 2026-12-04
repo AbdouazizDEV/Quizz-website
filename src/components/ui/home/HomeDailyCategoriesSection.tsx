@@ -30,7 +30,7 @@ export function HomeDailyCategoriesSection({
   return (
     <div className="home-cat-col">
       {categories.map((cat) => {
-        const cover = getCategoryCoverUrl(cat.slug);
+        const cover = getCategoryCoverUrl(cat.slug, cat.coverUrl);
         const meta =
           cat.quizCount === 0
             ? 'Aucun quiz pour l’instant'

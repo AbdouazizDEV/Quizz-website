@@ -18,6 +18,7 @@ export function QuizEntryPage() {
   const challengeId = params.get('challengeId');
   const competitionId = params.get('competitionId');
   const matchId = params.get('matchId');
+  const arenaUniverse = params.get('arenaUniverse');
   const bootstrap = useQuizPlaySessionStore((s) => s.bootstrap);
   const reset = useQuizPlaySessionStore((s) => s.reset);
   const [error, setError] = useState<string | null>(null);
@@ -40,9 +41,16 @@ export function QuizEntryPage() {
         competitionId,
         matchId,
       );
-      navigate(`/quiz/${quizId}/play`, { replace: true });
+      const qs = new URLSearchParams();
+      if (duelId) qs.set('duelId', duelId);
+      if (challengeId) qs.set('challengeId', challengeId);
+      if (competitionId) qs.set('competitionId', competitionId);
+      if (matchId) qs.set('matchId', matchId);
+      if (arenaUniverse) qs.set('arenaUniverse', arenaUniverse);
+      const suffix = qs.toString() ? `?${qs}` : '';
+      navigate(`/quiz/${quizId}/play${suffix}`, { replace: true });
     },
-    [bootstrap, categorySlug, challengeId, competitionId, duelId, matchId, navigate, quizId],
+    [arenaUniverse, bootstrap, categorySlug, challengeId, competitionId, duelId, matchId, navigate, quizId],
   );
 
   useEffect(() => {

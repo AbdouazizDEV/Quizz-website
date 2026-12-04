@@ -3,16 +3,12 @@ import { HOME_NAV_ITEMS, resolveActiveNavId } from '@constants/homeNav';
 import { Routes } from '@constants/Routes';
 import { Icon } from '@components/ui/Icon';
 
-interface HomeBottomNavProps {
-  height?: number;
-}
-
-export function HomeBottomNav({ height = 86 }: HomeBottomNavProps) {
+export function HomeBottomNav() {
   const { pathname } = useLocation();
   const activeId = resolveActiveNavId(pathname);
 
   return (
-    <nav className="home-bottom-nav" aria-label="Navigation principale" style={{ minHeight: height }}>
+    <nav className="home-bottom-nav" aria-label="Navigation principale">
       <div className="home-bottom-nav-row">
         {HOME_NAV_ITEMS.map((item) => {
           const active = item.id === activeId;
@@ -25,7 +21,7 @@ export function HomeBottomNav({ height = 86 }: HomeBottomNavProps) {
               aria-current={active ? 'page' : undefined}
               data-active={active ? 'true' : 'false'}
             >
-              <Icon name={item.icon} size={21} color={active ? '#1A1A2E' : '#8D8F9A'} />
+              <Icon name={item.icon} size={22} color={active ? '#1A1A2E' : '#8D8F9A'} />
               <span className={active ? 'home-bottom-label is-active' : 'home-bottom-label'}>
                 {item.label}
               </span>

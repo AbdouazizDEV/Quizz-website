@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { ArenaAccessEntry } from '@components/ui/arena/ArenaAccessEntry';
 import { DefisNavbar } from '@components/ui/defis/DefisNavbar';
 import { DefisTabSwitcher } from '@components/ui/defis/DefisTabSwitcher';
 import { TournoiCard } from '@components/ui/defis/TournoiCard';
@@ -74,11 +75,12 @@ export function TournoiListPage() {
     <div className="defis-page defis-page--shell tournoi-list-page">
       <DefisNavbar title="Tournois" onBack={() => navigate(DefisRoutes.hub)} />
 
-      <section className="defis-arena tournoi-arena defis-fade" aria-label="Arène des tournois">
-        <p className="tournoi-arena-emoji">🏆</p>
-        <h2 className="tournoi-arena-title">Arène des tournois</h2>
-        <p className="tournoi-arena-sub">Affrontez la communauté · Brackets · Récompenses</p>
-      </section>
+      <ArenaAccessEntry
+        variant="banner"
+        className="tournoi-arena-access defis-fade"
+        title="Arena"
+        lead="Tournois digitaux ci-dessous · Participer aux missions ou suivre Arena Live."
+      />
 
       <DefisTabSwitcher tabs={TABS} value={tab} onChange={setTab} />
 

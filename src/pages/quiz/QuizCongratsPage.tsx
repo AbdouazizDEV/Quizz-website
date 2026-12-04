@@ -18,6 +18,8 @@ export function QuizCongratsPage() {
   const duelId = params.get('duelId');
   const challengeId = params.get('challengeId');
   const competitionId = params.get('competitionId');
+  const arenaUniverse = params.get('arenaUniverse');
+  const isExpress = params.get('express') === '1';
   const payload = useQuizPlaySessionStore((s) => s.payload);
   const answers = useQuizPlaySessionStore((s) => s.answers);
   const sessionPoints = useQuizPlaySessionStore((s) => s.sessionPoints);
@@ -35,12 +37,15 @@ export function QuizCongratsPage() {
   }, [correctCount, total]);
 
   useEffect(() => {
-    if (!quizId) return;
+    if (!quizId || isExpress) {
+      setLeaderboard([]);
+      return;
+    }
     void getQuizLeaderboardPort()
       .fetchLeaderboardForQuiz(quizId)
       .then(setLeaderboard)
       .catch(() => setLeaderboard([]));
-  }, [quizId]);
+  }, [quizId, isExpress]);
 
   const title = useMemo(() => {
     if (total > 0 && correctCount >= total) return 'Parfait !';
@@ -59,22 +64,26 @@ export function QuizCongratsPage() {
             {correctCount}/{total} bonnes réponses · max {maxPoints}
           </p>
         </div>
-        <div>
-          <p style={{ fontWeight: 800, margin: '0 0 10px' }}>Classement</p>
-          <div className="quiz-congrats-lb">
-            {leaderboard.slice(0, 5).map((row) => (
-              <div key={row.userId} className="quiz-congrats-lb-row">
-                <span>
-                  #{row.rank} {row.displayName}
-                </span>
-                <span>{row.score}</span>
-              </div>
-            ))}
-            {leaderboard.length === 0 ? <p className="muted">Aucun classement pour le moment.</p> : null}
+        {isExpress ? (
+          <p className="muted">Résultat de session uniquement. Aucun point au classement, hors qualification Arena.</p>
+        ) : (
+          <div>
+            <p style={{ fontWeight: 800, margin: '0 0 10px' }}>Classement</p>
+            <div className="quiz-congrats-lb">
+              {leaderboard.slice(0, 5).map((row) => (
+                <div key={row.userId} className="quiz-congrats-lb-row">
+                  <span>
+                    #{row.rank} {row.displayName}
+                  </span>
+                  <span>{row.score}</span>
+                </div>
+              ))}
+              {leaderboard.length === 0 ? <p className="muted">Aucun classement pour le moment.</p> : null}
+            </div>
           </div>
-        </div>
+        )}
         <div className="quiz-congrats-actions">
-          {!isTournament ? (
+          {!isTournament && !isExpress ? (
             <button
               type="button"
               className="btn btn-primary"
@@ -92,17 +101,19 @@ export function QuizCongratsPage() {
           ) : null}
           <button
             type="button"
-            className={isTournament ? 'btn btn-primary' : 'btn btn-ghost'}
+            className={isTournament || isExpress ? 'btn btn-primary' : 'btn btn-ghost'}
             onClick={() => {
               reset();
               if (competitionId) navigate(DefisRoutes.tournoiBracket(competitionId));
               else if (duelId) navigate(DefisRoutes.duelResult(duelId));
               else if (challengeId) navigate(DefisRoutes.challengeDetail(challengeId));
+              else if (arenaUniverse) navigate(Routes.ARENA);
+              else if (isExpress) navigate(Routes.EXPRESS);
               else if (categorySlug) navigate(`${Routes.CATEGORIES}/${categorySlug}`);
               else navigate(Routes.HOME);
             }}
           >
-            {isTournament ? 'Voir le bracket' : 'Terminer'}
+            {isTournament ? 'Voir le bracket' : arenaUniverse ? 'Retour Arena' : isExpress ? 'Nouvelle session' : 'Terminer'}
           </button>
         </div>
         {isTournament ? (

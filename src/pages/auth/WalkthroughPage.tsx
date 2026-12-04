@@ -11,17 +11,17 @@ import type { WalkthroughSlide } from '@app-types/walkthrough.types';
 const SLIDES: WalkthroughSlide[] = [
   {
     id: 'slide-1',
-    title: 'Créez, partagez et jouez à des quiz quand et où vous le souhaitez',
+    title: 'Crée, partage et joue à des quiz quand tu veux',
     image: '/assets/icons/image1.png',
   },
   {
     id: 'slide-2',
-    title: 'Trouvez des quiz amusants et intéressants pour améliorer vos connaissances',
+    title: 'Explore des catégories variées pour progresser à ton rythme',
     image: '/assets/icons/image2.png',
   },
   {
     id: 'slide-3',
-    title: 'Jouez et relevez des défis de quiz avec vos amis.',
+    title: 'Défie tes amis, grimpe au classement et vise les gains',
     image: '/assets/icons/image3.png',
   },
 ];
@@ -37,7 +37,7 @@ export function WalkthroughPage() {
       variant="walkthrough"
       artSrc={current.image}
       headline={current.title}
-      subline="Le même Quizz+ que sur mobile, pensé pour le web."
+      subline="Le même Quizz+ que sur mobile, pensé pour le web. Tu peux aussi t’inscrire avec Google."
       footer={
         <WalkthroughBottomBar
           onPressStart={() => navigate(Routes.CREATE_ACCOUNT_TYPE)}

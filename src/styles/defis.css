@@ -105,6 +105,19 @@
   letter-spacing: -0.03em;
 }
 
+.defis-hub-arena {
+  margin: 12px 0 16px;
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+
+.tournoi-arena-access {
+  margin: 0 0 16px;
+}
+
 .defis-hub-intro {
   margin: -8px 0 0;
   color: #6b6b7b;

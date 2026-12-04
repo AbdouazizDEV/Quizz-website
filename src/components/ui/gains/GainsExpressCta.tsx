@@ -16,9 +16,8 @@ export function GainsExpressCta({ onPress }: GainsExpressCtaProps) {
         type="button"
         className="gains-express"
         onClick={() => {
-          sessionStorage.setItem('quizz.express', '1');
           if (onPress) onPress();
-          else navigate(Routes.CATEGORIES);
+          else navigate(Routes.EXPRESS);
         }}
       >
         <span className="gains-express-icon">
@@ -26,7 +25,7 @@ export function GainsExpressCta({ onPress }: GainsExpressCtaProps) {
         </span>
         <span className="gains-express-copy">
           <strong>Quiz Express</strong>
-          <span>Joue vite, gagne des points maintenant</span>
+          <span>5 ou 10 questions, entraînement rapide</span>
         </span>
         <Icon name="arrow-right" size={20} color="#1F2347" />
       </button>

@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 
+import { ArenaAccessEntry } from '@components/ui/arena/ArenaAccessEntry';
 import { HomeActionTiles } from '@components/ui/home/HomeActionTiles';
+import { HomeChallengeFriendSection } from '@components/ui/home/HomeChallengeFriendSection';
 import { HomeDailyQuizSection } from '@components/ui/home/HomeDailyQuizSection';
 import { HomeHeaderCard } from '@components/ui/home/HomeHeaderCard';
 import {
@@ -18,6 +20,7 @@ import {
 } from '@components/ui/home/HomeLeaderboardSection';
 import { HomeRewardsSection } from '@components/ui/home/HomeRewardsSection';
 import { HomeSectionTitle } from '@components/ui/home/HomeSectionTitle';
+import { TimerFastIcon } from '@components/ui/icons/TimerFastIcon';
 import type { AppNotification } from '@app-types/notification.types';
 import type { DailyQuizCard } from '@app-types/dailyQuiz.types';
 import { buildQuizEntryHref, buildUserProfileHref, Routes } from '@constants/Routes';
@@ -64,7 +67,13 @@ export function HomePage() {
   const { data: me, loading: meLoading, error: meError, refetch: refetchAuthMe } = useAuthMe();
   const { badges } = usePlayerBadges();
   const featuredBadge = pickFeaturedBadge(badges);
-  const { data: defisDashboard } = useDefisDashboard(me?.user?.id);
+  const {
+    data: defisDashboard,
+    isLoading: defisDashboardLoading,
+    isError: defisDashboardError,
+    error: defisDashboardErrorValue,
+    refetch: refetchDefisDashboard,
+  } = useDefisDashboard(me?.user?.id);
   const { items: leaderboardRows, me: leaderboardMe, refetch: refetchLeaderboard } =
     useGlobalLeaderboard(5);
   const {
@@ -213,8 +222,10 @@ export function HomePage() {
 
   const insights = useMemo<HomeInsightItem[]>(() => {
     const fromApi = mapFunFactsToInsights(funFacts?.items ?? []);
-    return fromApi.length > 0 ? fromApi : FALLBACK_HOME_INSIGHTS;
-  }, [funFacts?.items]);
+    if (fromApi.length > 0) return fromApi;
+    if (funFactsLoading) return [];
+    return FALLBACK_HOME_INSIGHTS;
+  }, [funFacts?.items, funFactsLoading]);
 
   const insightIdsKey = useMemo(() => insights.map((item) => item.id).join('|'), [insights]);
 
@@ -295,6 +306,15 @@ export function HomePage() {
     [leaderboardRows],
   );
 
+  const premiumCard = premiumStatusPresentation({
+    loading: meLoading,
+    error: Boolean(meError),
+    premium: me?.premium,
+  });
+  const premiumActive = Boolean(me?.premium && me.premium.status === 'active' && !me.premium.expired);
+  const premiumPitch = !meLoading && !meError && !premiumActive;
+  const showInsights = funFactsLoading || insights.length > 0;
+
   return (
     <div className="home-page">
       <HomeTopNavbar
@@ -322,35 +342,33 @@ export function HomePage() {
         onPressAvatar={() => navigate(Routes.PROFILE)}
       />
 
-      <section className="premium-status-block" aria-live="polite">
-        <h2>
-          {
-            premiumStatusPresentation({
-              loading: meLoading,
-              error: Boolean(meError),
-              premium: me?.premium,
-            }).title
-          }
-          {featuredBadge ? <BadgeChip badge={featuredBadge} /> : null}
-        </h2>
-        <p>
-          {
-            premiumStatusPresentation({
-              loading: meLoading,
-              error: Boolean(meError),
-              premium: me?.premium,
-            }).body
-          }
-        </p>
-        <button type="button" className="premium-status-cta" onClick={() => navigate(Routes.ARENA)}>
-          Entrer dans Arena
-        </button>
-        <button type="button" className="premium-status-cta" onClick={() => navigate(Routes.CARNET)}>
-          Carnet et badges
-        </button>
-      </section>
-
       <div className="home-board">
+        <section className="home-section home-board-premium" aria-live="polite">
+          <article className="home-premium-card">
+            <h2 className="home-premium-title">
+              {premiumCard.title}
+              {featuredBadge ? <BadgeChip badge={featuredBadge} /> : null}
+            </h2>
+            <p className="home-premium-body">{premiumCard.body}</p>
+            {premiumPitch ? (
+              <p className="home-premium-offer">
+                Des outils d’entraînement pour revoir tes erreurs. Le classement reste inchangé, et l’Arena reste gratuite.
+              </p>
+            ) : null}
+            {premiumPitch ? (
+              <div className="home-premium-actions">
+                <button type="button" className="home-premium-primary" onClick={() => navigate(Routes.PREMIUM)}>
+                  Voir le Premium
+                </button>
+              </div>
+            ) : null}
+            {!meLoading && !meError ? (
+              <ArenaAccessEntry className="home-arena-access" />
+            ) : null}
+          </article>
+        </section>
+
+        {showInsights ? (
         <section className="home-section home-board-insights">
           <HomeSectionTitle title="Le savoir du jour" />
           <HomeInsightCarousel
@@ -361,8 +379,23 @@ export function HomePage() {
             loading={funFactsLoading && insights.length === 0}
           />
         </section>
+        ) : null}
 
         <section className="home-section home-board-categories">
+          <button
+            type="button"
+            className="home-express-chip"
+            onClick={() => navigate(Routes.EXPRESS)}
+            aria-label="Quiz Express, entraînement rapide"
+          >
+            <span className="home-express-chip-icon" aria-hidden>
+              <TimerFastIcon className="home-express-timer" height="1.15em" />
+            </span>
+            <span>
+              <strong>Express</strong>
+              <em>5 ou 10 questions</em>
+            </span>
+          </button>
           <HomeSectionTitle
             title="Quizz du jour"
             action="Voir tout"
@@ -376,9 +409,24 @@ export function HomePage() {
           />
         </section>
 
+        <HomeChallengeFriendSection userId={me?.user?.id} isVisitor={isVisitor} />
+
         <div className="home-board-tiles">
           <HomeActionTiles
             onTilePress={goToDefisTile}
+            loading={defisDashboardLoading && !defisDashboard}
+            error={
+              defisDashboardError && !defisDashboard
+                ? defisDashboardErrorValue instanceof Error
+                  ? defisDashboardErrorValue
+                  : 'Impossible de charger Challenge et Tournoi.'
+                : null
+            }
+            onRetry={() => void refetchDefisDashboard()}
+            counts={{
+              challenge: defisDashboard?.activeChallengeCount ?? 0,
+              tournament: defisDashboard?.activeTournamentCount ?? 0,
+            }}
             pulseIds={{
               challenge: (defisDashboard?.activeChallengeCount ?? 0) > 0,
               tournament: (defisDashboard?.activeTournamentCount ?? 0) > 0,
