@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Routes } from '@constants/Routes';
+import { ArenaHostDesk } from './ArenaHostDesk';
 import { connectedSchools, type MatchSchool, type MatchView, type StagePlayerView } from './arenaMatchModel';
 
 interface ArenaRefereeDeskProps {
@@ -47,7 +48,7 @@ export function ArenaRefereeDesk({ match, busy, error, act }: ArenaRefereeDeskPr
         <button type="button" className="arena-live-back" onClick={() => navigate(Routes.ARENA)}>Arena</button>
         <div>
           <p className="arena-live-kicker">
-            Table de l’arbitre{match.phase === 'sudden_death' || match.sudden_death ? ' · mort subite' : ''}
+            Arbitre · Animateur{match.phase === 'sudden_death' || match.sudden_death ? ' · mort subite' : ''}
             {match.manual_mode ? ' · mode manuel' : ''}
           </p>
           <h1>{match.label}</h1>
@@ -95,6 +96,8 @@ export function ArenaRefereeDesk({ match, busy, error, act }: ArenaRefereeDeskPr
           })}
         </section>
       )}
+
+      <ArenaHostDesk match={match} busy={busy} error={error} act={act} embedded />
 
       {error ? <p className="arena-live-error">{error}</p> : null}
 

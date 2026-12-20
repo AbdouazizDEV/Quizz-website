@@ -32,6 +32,7 @@ export function ArenaPlayerRoom({ match, busy, error, act }: ArenaPlayerRoomProp
       }))
     : connectedSchools(match);
   const needed = isStage ? 5 : 2;
+  const hostDriven = Boolean(match.host && match.host.phase !== 'waiting' && match.host.phase !== 'launched');
   const offerReply = Boolean(
     !isStage
     && question
@@ -42,8 +43,13 @@ export function ArenaPlayerRoom({ match, busy, error, act }: ArenaPlayerRoomProp
   );
 
   useEffect(() => {
+    if (match.host?.phase === 'question_open' && question) setMode('play');
+  }, [match.host?.phase, question]);
+
+  useEffect(() => {
+    if (hostDriven) return;
     if (mode === 'play' && (!question || !question.can_answer)) setMode('wait');
-  }, [mode, question]);
+  }, [mode, question, hostDriven]);
 
   useEffect(() => {
     if (!question?.can_answer || question.stage !== 'open') return;
@@ -67,9 +73,11 @@ export function ArenaPlayerRoom({ match, busy, error, act }: ArenaPlayerRoomProp
   const answer = async (optionId: string) => {
     if (!question || picked) return;
     setPicked(optionId);
-    const ok = await act('buzz', { position: question.position, option_id: optionId });
-    setPicked(null);
-    if (ok) setMode('wait');
+    const ok = hostDriven
+      ? await act('host-answer', { option_id: optionId })
+      : await act('buzz', { position: question.position, option_id: optionId });
+    if (!ok) setPicked(null);
+    if (ok && !hostDriven) setMode('wait');
   };
 
   const waitingCopy = () => {
@@ -84,6 +92,14 @@ export function ArenaPlayerRoom({ match, busy, error, act }: ArenaPlayerRoomProp
         ? 'Mort subite en cours. Prépare-toi.'
         : 'Égalité : l’arbitre va lancer la mort subite.';
     }
+    if (match.host?.phase === 'paused') {
+      const seconds = match.host.remaining_ms == null ? '' : ` ${Math.ceil(match.host.remaining_ms / 1000)} s`;
+      return match.host.my_option_id
+        ? `Pause collective.${seconds} Ta réponse est conservée. Les nouvelles réponses sont bloquées.`
+        : `Pause collective.${seconds} Les nouvelles réponses sont bloquées.`;
+    }
+    if (match.host?.phase === 'question_open') return 'L’animateur a ouvert la question.';
+    if (match.host?.correct_option_id) return `Corrigé révélé : ${match.host.correct_option_id}.`;
     if (question?.stage === 'awaiting_referee') return 'Réponse envoyée. L’arbitre tranche.';
     if (question?.stage === 'reply' && !question.can_answer) return 'La réplique est ouverte pour l’autre établissement.';
     if (question?.stage === 'open' && !question.can_answer) return 'Une réponse est déjà devant l’arbitre.';
@@ -131,16 +147,23 @@ export function ArenaPlayerRoom({ match, busy, error, act }: ArenaPlayerRoomProp
         <div className="quiz-play-page arena-question-play">
           <div className="quiz-play-scroll">
             <div className="quiz-play-stage">
-              <p className="arena-question-banner">Arena · {match.label} · question {question.position}</p>
+              <p className="arena-question-banner">
+                Arena · {match.label} · question {question.position}
+                {match.host?.remaining_ms != null ? ` · ${Math.ceil(match.host.remaining_ms / 1000)} s` : ''}
+                {match.host?.phase === 'paused' ? ' · pause' : ''}
+              </p>
               <div className="quiz-play-body">
                 <QuizQuestionHeader questionText={question.text} />
                 <QuizAnswerGrid
                   questionId={`arena-${question.position}`}
                   options={question.options ?? []}
                   selectedId={picked}
-                  correctId=""
-                  revealed={false}
-                  onSelect={(optionId) => void answer(optionId)}
+                  correctId={match.host?.correct_option_id ?? ''}
+                  revealed={Boolean(match.host?.correct_option_id)}
+                  onSelect={(optionId) => {
+                    if (match.host?.phase === 'paused' || question.can_answer === false) return;
+                    void answer(optionId);
+                  }}
                 />
               </div>
             </div>
