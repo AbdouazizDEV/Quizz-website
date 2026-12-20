@@ -6,28 +6,65 @@ import { apiClient } from '@services/api/apiClient';
 import { invalidateAuthMeCache } from '@services/auth/authMeRepository';
 import { useAuthStore } from '@stores/authStore';
 import { ARENA_RESULT_KEY, type ArenaMatchResult } from './arenaMatchModel';
-import { ArenaPedigree } from './ArenaPedigree';
-import { FALLBACK_ARENA_PAGE_CONTENT, fillTemplate, type ArenaPageContent } from './arenaPageContent';
+import { ArenaCalendar } from './ArenaCalendar';
+import { ArenaJourney } from './ArenaJourney';
+import { ArenaMark } from './ArenaMark';
+import { ArenaRules } from './ArenaRules';
+import { campusColor } from './arenaVisuals';
+import { FALLBACK_ARENA_PAGE_CONTENT, type ArenaPageContent } from './arenaPageContent';
+import './arena-experience.css';
 
-type Campus = { id: string; code: string; name: string; role: string };
-type Edition = {
+type Campus = {
+  id: string;
+  code: string;
+  name: string;
+  acronym?: string;
+  logo_url?: string | null;
+  city?: string | null;
+  wave?: number | null;
+  finale_at?: string | null;
+  finale_place?: string | null;
+  role: string;
+};
+type EditionSettings = {
+  require_regulation_consent?: boolean;
+  allow_player_campus_change?: boolean;
+  mission_requires_accepted_doc?: boolean;
+};
+type OpenEdition = {
   edition_key: string;
+  title: string;
+  starts_on: string | null;
+  ends_on: string | null;
+  campuses: Campus[];
+};
+type Edition = {
+  access?: 'guest' | 'registered';
+  edition_key: string | null;
+  title?: string | null;
+  starts_on?: string | null;
+  ends_on?: string | null;
+  within_window?: boolean;
+  open_editions?: OpenEdition[];
   timezone: string;
   schedule: {
     daily_open_hours: string[];
     weekday_closes_at: string;
     friday_appeal_until: string;
   };
+  settings?: EditionSettings;
   page_content?: ArenaPageContent;
-  periods: { label: string; starts_on: string; ends_on: string; campus: { name: string } | null }[];
+  periods: { label: string; starts_on: string; ends_on: string; sort_order?: number; kind?: string; campus: { name: string } | null }[];
   campuses: Campus[];
 };
 type Registration = {
   status: string;
   document_status: string;
   document_submitted?: boolean;
+  student_number?: string | null;
   document_note?: string | null;
-  campus: { id: string; name: string };
+  regulation_consented?: boolean;
+  campus: { id: string; name: string; acronym?: string; logo_url?: string | null };
 } | null;
 type Visibility = {
   digital_public: string[];
@@ -38,7 +75,7 @@ type Visibility = {
 type PublicParticipant = {
   user_id: string;
   pseudonym: string;
-  campus: { name: string };
+  campus: { id?: string; name: string; acronym?: string | null; logo_url?: string | null };
   score: number;
   rank: number;
 };
@@ -50,8 +87,145 @@ type MissionBoard = {
   finals?: { open: boolean; reason: string };
 };
 
+function GeneralStanding({ participants }: { participants: PublicParticipant[] }) {
+  return (
+    <>
+      <h2>Classement général</h2>
+      <p className="studio-lead">Tous les campus. Cette liste ne devient pas le Top 20 qualifié d’un campus.</p>
+      {participants.length === 0 ? <p className="studio-empty">Aucun participant pour le moment.</p> : null}
+      <ol className="arena-board">
+        {participants.map((row) => (
+          <li key={row.user_id}>
+            <span className="arena-rank">#{row.rank}</span>
+            <span className="arena-person">
+              <span>
+                <strong>{row.pseudonym}</strong>
+                <span>{row.campus.name}</span>
+              </span>
+            </span>
+            <span className="arena-score">{row.score}</span>
+          </li>
+        ))}
+      </ol>
+    </>
+  );
+}
+
+function GeneralRanking({ note, ranking }: { note: string | null; ranking: FinalistsPayload }) {
+  return (
+    <div className="arena-general">
+      <h2>Général</h2>
+      <p className="studio-lead">Sans campus affilié, seul le classement général est visible.</p>
+      {ranking?.format === 'general' && ranking.finalists.length > 0 ? (
+        <ol className="arena-board">
+          {ranking.finalists.map((row) => (
+            <li key={`${row.rank}-${row.pseudonym}`}>
+              <span className="arena-rank">#{row.rank}</span>
+              <span className="arena-person">
+                <span>
+                  <strong>{row.pseudonym}</strong>
+                  <span>{row.campus}</span>
+                </span>
+              </span>
+              <span className="arena-score">{row.score}</span>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p>{note ?? 'Le classement général n’est pas encore publié.'}</p>
+      )}
+    </div>
+  );
+}
+
+function campusMeta(campus: Campus): string {
+  return [campus.acronym || campus.code, campus.city, campus.wave ? `Vague ${campus.wave}` : null, campus.role === 'backup' ? 'Remplaçant' : null]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+function CampusPick({
+  campuses,
+  campusId,
+  onPick,
+}: {
+  campuses: Campus[];
+  campusId: string;
+  onPick: (id: string) => void;
+}) {
+  return (
+    <div className="arena-pick" role="radiogroup" aria-label="Campus">
+      {campuses.map((campus, index) => {
+        const selected = campusId === campus.id;
+        const mark = (campus.acronym || campus.code || campus.name).slice(0, 3).toUpperCase();
+        return (
+          <button
+            key={campus.id}
+            type="button"
+            role="radio"
+            aria-checked={selected}
+            className={`arena-pick-card${selected ? ' is-on' : ''}`}
+            onClick={() => onPick(campus.id)}
+          >
+            <span className="arena-pick-logo" style={campus.logo_url ? undefined : { background: campusColor(index) }}>
+              {campus.logo_url ? <img src={campus.logo_url} alt="" /> : <span>{mark}</span>}
+            </span>
+            <span className="arena-pick-copy">
+              <strong>{campus.name}</strong>
+              {campusMeta(campus) ? <small>{campusMeta(campus)}</small> : null}
+            </span>
+            <span className="arena-pick-check" aria-hidden="true">{selected ? '✓' : ''}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function RegulationConsent({
+  checked,
+  onChange,
+  onRead,
+}: {
+  checked: boolean;
+  onChange: (value: boolean) => void;
+  onRead: () => void;
+}) {
+  return (
+    <div className="arena-consent">
+      <label className="studio-check">
+        <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} />
+        J’accepte le règlement Arena.
+      </label>
+      <button type="button" className="arena-rules-link" onClick={onRead}>
+        Consulter le règlement
+      </button>
+    </div>
+  );
+}
+
 type Finalist = { rank: number; pseudonym: string; campus: string; score: number; correct_time_ms?: number };
-type FinalistsPayload = { period_id: string; published_at: string; finalists: Finalist[] } | null;
+type FinalistCampus = { id: string; name: string; acronym: string; logo_url: string | null };
+type FinalistsPayload = {
+  period_id: string;
+  published_at: string;
+  status?: 'provisional' | 'definitive';
+  appeal_until?: string | null;
+  format?: 'by_campus' | 'general' | 'single';
+  selected_campus?: FinalistCampus | null;
+  campuses?: FinalistCampus[];
+  finalists: Finalist[];
+} | null;
+type CampusCupPayload = {
+  formula_label: string;
+  standings: Array<{ rank: number; campus_id: string; campus_name: string; score: number }>;
+};
+type GrandeFinalePayload = {
+  selection_label: string;
+  roster_count: number;
+  finalists: Array<{ rank: number; user_id: string; pseudonym: string; campus: string; score: number }>;
+  structure: Array<{ round: string; label: string; detail: string }>;
+};
 type ArenaTab = 'inscription' | 'classement' | 'finalistes' | 'missions' | 'calendrier' | 'pedigree';
 
 const ARENA_TABS: readonly ArenaTab[] = [
@@ -92,6 +266,9 @@ export function ArenaPage() {
   const [missions, setMissions] = useState<MissionBoard | null>(null);
   const [consentBusy, setConsentBusy] = useState(false);
   const [campusId, setCampusId] = useState('');
+  const [regulationConsent, setRegulationConsent] = useState(false);
+  const [rulesOpen, setRulesOpen] = useState(false);
+  const [meSettings, setMeSettings] = useState<EditionSettings | null>(null);
   const [documentRef, setDocumentRef] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -100,6 +277,15 @@ export function ArenaPage() {
   const [bracketDuties, setBracketDuties] = useState<Array<{ code: string; starts_at: string; home_label: string; away_label: string; mine: boolean }>>([]);
   const [finalists, setFinalists] = useState<FinalistsPayload>(null);
   const [finalistsNote, setFinalistsNote] = useState<string | null>(null);
+  const [finalistCampusId, setFinalistCampusId] = useState<string | null>(null);
+  const [rankingScope, setRankingScope] = useState<'campus' | 'general'>('campus');
+  const [generalRanking, setGeneralRanking] = useState<FinalistsPayload>(null);
+  const [generalNote, setGeneralNote] = useState<string | null>(null);
+  const [campusCup, setCampusCup] = useState<CampusCupPayload | null>(null);
+  const [grandeFinale, setGrandeFinale] = useState<GrandeFinalePayload | null>(null);
+  const [openEditions, setOpenEditions] = useState<OpenEdition[]>([]);
+  const [chosenKey, setChosenKey] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
   const pageRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -123,25 +309,65 @@ export function ArenaPage() {
     let cancelled = false;
     void (async () => {
       try {
-        const [editionRes, mineRes, boardRes, missionRes, bracketRes, finalistsRes] = await Promise.all([
+        const [editionRes, mineRes] = await Promise.all([
           apiClient.get<Edition>('/arena/edition'),
-          apiClient.get<{ registration: Registration; visibility?: Visibility; partner_consent_at?: string | null }>('/arena/me'),
+          apiClient.get<{
+            registration: Registration;
+            visibility?: Visibility;
+            partner_consent_at?: string | null;
+            settings?: EditionSettings;
+            open_editions?: OpenEdition[];
+          }>('/arena/me'),
+        ]);
+        if (cancelled) return;
+        const catalog = editionRes.data.open_editions ?? mineRes.data.open_editions ?? [];
+        if (editionRes.data.access !== 'registered') {
+          setEdition(editionRes.data);
+          setOpenEditions(catalog);
+          setChosenKey((current) => current || catalog[0]?.edition_key || '');
+          setRegistration(null);
+          setParticipants([]);
+          setMissions(null);
+          setFinalists(null);
+          setRankingScope('general');
+          const generalRes = await apiClient.get<NonNullable<FinalistsPayload>>('/arena/finalists').catch((err) => err);
+          if (!cancelled && generalRes && typeof generalRes === 'object' && 'data' in generalRes && generalRes.data.format === 'general') {
+            setGeneralRanking(generalRes.data);
+            setGeneralNote(null);
+          } else if (!cancelled) {
+            setGeneralRanking(null);
+            setGeneralNote('Le classement général n’est pas encore publié. Sans campus, aucun Top 20 de campus ne s’affiche.');
+          }
+          return;
+        }
+        const [boardRes, missionRes, bracketRes, cupRes, finaleRes] = await Promise.all([
           apiClient.get<{ participants: PublicParticipant[] }>('/arena/participants'),
           // QZ-247 : ne plus avaler silencieusement l’échec du board (sinon empty faux).
           apiClient.get<MissionBoard>('/arena/missions'),
           apiClient.get<{ matches: Array<{ code: string; starts_at: string; home_label: string; away_label: string; mine: boolean }> }>('/arena/bracket/mine').catch(() => null),
-          apiClient.get<{ period_id: string; published_at: string; finalists: Finalist[] }>('/arena/finalists').catch((err) => err),
+          apiClient.get<CampusCupPayload>('/arena/campus-cup').catch(() => null),
+          apiClient.get<GrandeFinalePayload>('/arena/grande-finale').catch(() => null),
         ]);
+        if (cancelled) return;
+        const mineCampusId = mineRes.data.registration?.campus?.id;
+        const finalistsRes = await apiClient
+          .get<NonNullable<FinalistsPayload>>('/arena/finalists', { params: mineCampusId ? { campus_id: mineCampusId } : undefined })
+          .catch((err) => err);
         if (cancelled) return;
         setEdition(editionRes.data);
         setRegistration(mineRes.data.registration);
         setVisibility(mineRes.data.visibility ?? null);
         setPartnerConsentAt(mineRes.data.partner_consent_at ?? null);
+        setMeSettings(mineRes.data.settings ?? null);
         setParticipants(boardRes.data.participants ?? []);
         setMissions(missionRes.data);
         setBracketDuties(bracketRes?.data.matches ?? []);
+        setCampusCup(cupRes?.data ?? null);
+        setGrandeFinale(finaleRes?.data ?? null);
         if (finalistsRes && typeof finalistsRes === 'object' && 'data' in finalistsRes) {
           setFinalists(finalistsRes.data);
+          setFinalistCampusId(finalistsRes.data.selected_campus?.id ?? mineCampusId ?? null);
+        setRankingScope(mineCampusId ? 'campus' : 'general');
           setFinalistsNote(null);
         } else {
           setFinalists(null);
@@ -157,18 +383,30 @@ export function ArenaPage() {
     return () => {
       cancelled = true;
     };
-  }, [token]);
+  }, [token, reloadKey]);
 
   const content = edition?.page_content ?? FALLBACK_ARENA_PAGE_CONTENT;
 
+  const requireRegulationConsent =
+    meSettings?.require_regulation_consent ?? edition?.settings?.require_regulation_consent ?? true;
+
   const onRegister = async () => {
     if (!campusId || registration) return;
+    if (requireRegulationConsent && !regulationConsent) {
+      setError('Le consentement au règlement Arena est obligatoire.');
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
-      const res = await apiClient.post<{ registration: Registration }>('/arena/register', { campus_id: campusId });
+      const res = await apiClient.post<{ registration: Registration }>('/arena/register', {
+        campus_id: campusId,
+        edition_key: chosenKey || edition?.edition_key || undefined,
+        regulation_consent: requireRegulationConsent ? true : undefined,
+      });
       setRegistration(res.data.registration);
       await invalidateAuthMeCache();
+      setReloadKey((value) => value + 1);
     } catch (err) {
       const data = err && typeof err === 'object' && 'response' in err
         ? (err as { response?: { data?: { error?: string } } }).response?.data?.error
@@ -190,7 +428,7 @@ export function ArenaPage() {
       const data = err && typeof err === 'object' && 'response' in err
         ? (err as { response?: { data?: { error?: string } } }).response?.data?.error
         : '';
-      setError(data || 'Le justificatif n’a pas été enregistré.');
+      setError(data || 'Le numéro étudiant n’a pas été enregistré.');
     } finally {
       setBusy(false);
     }
@@ -236,6 +474,52 @@ export function ArenaPage() {
     navigate(`/arena/missions/${encodeURIComponent(universe)}/play`);
   };
 
+  const chosen = openEditions.find((item) => item.edition_key === chosenKey) ?? openEditions[0];
+  if (edition && edition.access !== 'registered') {
+    return (
+      <div className="studio-page" ref={pageRef}>
+        <div className="studio-chrome">
+          <header className="studio-top">
+            <button type="button" className="studio-back" onClick={() => navigate(Routes.HOME)}>Retour à l’accueil</button>
+            <h1>{content.hero_title}</h1>
+            <p>Une édition Arena s’ouvre et se ferme à des dates précises. Le parcours n’est accessible qu’après inscription.</p>
+          </header>
+        </div>
+        <div className="studio-panel">
+          <section className="studio-card">
+            <h2>Éditions ouvertes</h2>
+            {openEditions.length === 0 ? <p className="studio-lead">Aucune édition n’est ouverte pour le moment.</p> : null}
+            <div className="arena-finalist-switch">
+              {openEditions.map((item) => (
+                <button key={item.edition_key} type="button" className={item.edition_key === chosen?.edition_key ? 'is-on' : ''} onClick={() => { setChosenKey(item.edition_key); setCampusId(''); }}>
+                  {item.title}
+                  <small>{item.starts_on} → {item.ends_on}</small>
+                </button>
+              ))}
+            </div>
+            {chosen ? (
+              <form onSubmit={(event) => { event.preventDefault(); void onRegister(); }}>
+                <p className="studio-lead">Choisis ton campus pour {chosen.title}.</p>
+                <CampusPick campuses={chosen.campuses} campusId={campusId} onPick={setCampusId} />
+                {requireRegulationConsent ? (
+                  <RegulationConsent
+                    checked={regulationConsent}
+                    onChange={setRegulationConsent}
+                    onRead={() => setRulesOpen(true)}
+                  />
+                ) : null}
+                {error ? <p className="studio-error">{error}</p> : null}
+                <button type="submit" className="studio-btn" disabled={busy || !campusId || (requireRegulationConsent && !regulationConsent)}>Confirmer l’inscription</button>
+                <GeneralRanking note={generalNote} ranking={generalRanking} />
+                <ArenaRules open={rulesOpen} onClose={() => setRulesOpen(false)} />
+              </form>
+            ) : null}
+          </section>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="studio-page" ref={pageRef}>
       <div className="studio-chrome">
@@ -244,7 +528,7 @@ export function ArenaPage() {
             Retour à l’accueil
           </button>
           <h1>{content.hero_title}</h1>
-          <p>{content.intro}</p>
+          <p>{edition?.within_window === false ? `Ton édition ${edition.title || ''} court du ${edition.starts_on} au ${edition.ends_on}.` : content.intro}</p>
         </header>
         <div className="studio-tabs" role="tablist" aria-label="Sections Arena">
           {([
@@ -309,17 +593,18 @@ export function ArenaPage() {
                   <p className={`studio-status is-${registration.document_status}`}>{documentCopy}</p>
                   {registration.document_status !== 'accepted' ? (
                     <label className="studio-field">
-                      Référence du justificatif
+                      Numéro étudiant
                       <input
                         value={documentRef}
-                        minLength={8}
-                        maxLength={500}
+                        minLength={6}
+                        maxLength={32}
+                        autoCapitalize="characters"
                         onChange={(event) => setDocumentRef(event.target.value)}
-                        placeholder="8 à 500 caractères"
+                        placeholder="Ex. 20220AYK4"
                       />
-                      <span className="studio-hint">Entre 8 et 500 caractères.</span>
-                      <button type="button" className="studio-btn is-secondary" disabled={busy || documentRef.trim().length < 8} onClick={() => void onSubmitDocument()}>
-                        Déposer le justificatif
+                      <span className="studio-hint">6 à 32 caractères alphanumériques. Aucune carte à uploader.</span>
+                      <button type="button" className="studio-btn is-secondary" disabled={busy || documentRef.trim().length < 6} onClick={() => void onSubmitDocument()}>
+                        Envoyer le numéro étudiant
                       </button>
                     </label>
                   ) : null}
@@ -327,19 +612,26 @@ export function ArenaPage() {
               ) : (
                 <>
                   <p className="studio-lead">{content.inscription.lead}</p>
-                  <label className="studio-field">
-                    Campus
-                    <select value={campusId} onChange={(event) => setCampusId(event.target.value)}>
-                      <option value="">Choisir</option>
-                      {(edition?.campuses ?? []).map((campus) => (
-                        <option key={campus.id} value={campus.id}>
-                          {campus.name}
-                          {campus.role === 'backup' ? ' (secours)' : ''}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <button type="button" className="studio-btn" disabled={!campusId || busy || Boolean(registration)} onClick={() => void onRegister()}>
+                  <CampusPick campuses={edition?.campuses ?? []} campusId={campusId} onPick={setCampusId} />
+                  {requireRegulationConsent ? (
+                    <RegulationConsent
+                      checked={regulationConsent}
+                      onChange={setRegulationConsent}
+                      onRead={() => setRulesOpen(true)}
+                    />
+                  ) : null}
+                  <ArenaRules open={rulesOpen} onClose={() => setRulesOpen(false)} />
+                  <button
+                    type="button"
+                    className="studio-btn"
+                    disabled={
+                      !campusId ||
+                      busy ||
+                      Boolean(registration) ||
+                      (requireRegulationConsent && !regulationConsent)
+                    }
+                    onClick={() => void onRegister()}
+                  >
                     Confirmer l’inscription
                   </button>
                 </>
@@ -376,53 +668,198 @@ export function ArenaPage() {
 
         {tab === 'classement' ? (
           <section className="studio-card">
-            <h2>{content.classement.title}</h2>
-            <p className="studio-lead">{content.classement.lead}</p>
+            <h2>Classement général</h2>
+            <p className="studio-lead">Tous les campus. Cette liste ne devient pas le Top 20 qualifié d’un campus.</p>
             {missions?.phase === 'friday_appeal' || missions?.phase === 'friday_closed' ? (
               <p className="studio-callout">{content.classement.friday_callout}</p>
             ) : null}
             {participants.length === 0 ? <p className="studio-empty">{content.classement.empty}</p> : null}
             <ol className="arena-board">
-              {participants.map((row) => (
-                <li key={row.user_id}>
-                  <span className="arena-rank">#{row.rank}</span>
-                  <span className="arena-name">{row.pseudonym}</span>
-                  <span className="arena-campus">{row.campus.name}</span>
-                  <span className="arena-score">{row.score}</span>
-                </li>
-              ))}
+              {participants.map((row) => {
+                const known = (edition?.campuses ?? []).find((campus) => campus.id === row.campus.id || campus.name === row.campus.name);
+                const logo = row.campus.logo_url ?? known?.logo_url;
+                const acronym = row.campus.acronym ?? known?.acronym;
+                const color = campusColor(Math.max(0, (edition?.campuses ?? []).findIndex((campus) => campus.id === (row.campus.id ?? known?.id))));
+                return (
+                  <li key={row.user_id}>
+                    <span className="arena-rank">#{row.rank}</span>
+                    <span className="arena-person">
+                      <ArenaMark name={row.campus.name} acronym={acronym} logoUrl={logo} color={color} />
+                      <span>
+                        <strong>{row.pseudonym}</strong>
+                        <span>{row.campus.name}</span>
+                      </span>
+                    </span>
+                    <span className="arena-score">{row.score}</span>
+                  </li>
+                );
+              })}
             </ol>
           </section>
         ) : null}
 
         {tab === 'finalistes' ? (
           <section className="studio-card">
-            <h2>{content.finalistes.title}</h2>
+            <div className="arena-scope" role="tablist" aria-label="Classement Arena">
+              <button type="button" role="tab" aria-selected={rankingScope === 'campus'} className={rankingScope === 'campus' ? 'is-on' : ''} disabled={!registration?.campus.id} onClick={() => setRankingScope('campus')}>
+                Mon campus
+              </button>
+              <button type="button" role="tab" aria-selected={rankingScope === 'general'} className={rankingScope === 'general' ? 'is-on' : ''} onClick={() => setRankingScope('general')}>
+                Général
+              </button>
+            </div>
+            {rankingScope === 'general' ? (
+              <GeneralStanding participants={participants} />
+            ) : (
+            <>
+            <h2>{finalists?.selected_campus ? `Top 20 · ${finalists.selected_campus.name}` : content.finalistes.title}</h2>
+            {(() => {
+              const listed = finalists?.campuses?.length
+                ? finalists.campuses
+                : (edition?.campuses ?? []).map((campus) => ({
+                    id: campus.id,
+                    name: campus.name,
+                    acronym: campus.acronym || campus.code,
+                    logo_url: campus.logo_url ?? null,
+                  }));
+              const ordered = [...listed].sort((left, right) => {
+                if (left.id === registration?.campus.id) return -1;
+                if (right.id === registration?.campus.id) return 1;
+                return left.name.localeCompare(right.name, 'fr');
+              });
+              if (ordered.length === 0) return null;
+              return (
+              <div className="arena-finalist-switch" role="tablist" aria-label="Campus du Top 20">
+                {ordered.map((campus, index) => {
+                  const selected = (finalistCampusId ?? finalists?.selected_campus?.id ?? registration?.campus.id) === campus.id;
+                  const mine = registration?.campus.id === campus.id;
+                  return (
+                    <button
+                      key={campus.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={selected}
+                      className={selected ? 'is-on' : ''}
+                      onClick={() => {
+                        setFinalistCampusId(campus.id);
+                        void apiClient
+                          .get<NonNullable<FinalistsPayload>>('/arena/finalists', { params: { campus_id: campus.id } })
+                          .then((res) => {
+                            setFinalists(res.data);
+                            setFinalistsNote(null);
+                          })
+                          .catch((err) => {
+                            setFinalists(null);
+                            const note = err && typeof err === 'object' && 'response' in err
+                              ? (err as { response?: { data?: { error?: string } } }).response?.data?.error
+                              : null;
+                            setFinalistsNote(note || 'Top 20 indisponible pour ce campus.');
+                          });
+                      }}
+                    >
+                      <ArenaMark name={campus.name} acronym={campus.acronym} logoUrl={campus.logo_url} color={campusColor(index)} />
+                      <span>{mine ? 'Mon campus' : campus.acronym || campus.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              );
+            })()}
             {finalists ? (
               <>
                 <p className="studio-lead">
-                  Publié le{' '}
-                  {new Intl.DateTimeFormat('fr-FR', {
-                    timeZone: edition?.timezone || 'Africa/Dakar',
-                    dateStyle: 'medium',
-                    timeStyle: 'short',
-                  }).format(new Date(finalists.published_at))}
-                  . {content.finalistes.hat_copy}
+                  {finalists.status === 'provisional'
+                    ? `Classement provisoire. Recours jusqu’à ${finalists.appeal_until ?? '12:00'}, heure de Dakar. Le Top 20 définitif est annoncé juste après.`
+                    : <>
+                        Publié le{' '}
+                        {new Intl.DateTimeFormat('fr-FR', {
+                          timeZone: edition?.timezone || 'Africa/Dakar',
+                          dateStyle: 'medium',
+                          timeStyle: 'short',
+                        }).format(new Date(finalists.published_at))}
+                        . {content.finalistes.hat_copy}
+                      </>}
                 </p>
                 <ol className="arena-board">
                   {finalists.finalists.map((row) => (
                     <li key={`${row.rank}-${row.pseudonym}`}>
                       <span className="arena-rank">#{row.rank}</span>
-                      <span className="arena-name">{row.pseudonym}</span>
-                      <span className="arena-campus">{row.campus}</span>
+                      <span className="arena-person">
+                        <ArenaMark
+                          name={finalists.selected_campus?.name || row.campus}
+                          acronym={finalists.selected_campus?.acronym}
+                          logoUrl={finalists.selected_campus?.logo_url}
+                        />
+                        <span>
+                          <strong>{row.pseudonym}</strong>
+                          <span>{row.campus}</span>
+                        </span>
+                      </span>
                       <span className="arena-score">{row.score}</span>
                     </li>
                   ))}
                 </ol>
               </>
             ) : (
-              <p className="studio-empty">{finalistsNote ?? content.finalistes.empty_note}</p>
+              <div className="arena-empty-board">
+                <p>{finalistsNote ?? content.finalistes.empty_note}</p>
+                <p>
+                  {(() => {
+                    const activeId = finalistCampusId ?? registration?.campus.id;
+                    const wave = edition?.campuses.find((campus) => campus.id === activeId)?.wave;
+                    if (wave === 2) return 'Le Top 20 de cette vague est publié le samedi 16 janvier.';
+                    if (wave === 1) return 'Le Top 20 de cette vague est publié le samedi 9 janvier.';
+                    return 'Chaque campus publie son Top 20 le samedi de sa vague, le 9 ou le 16 janvier.';
+                  })()}
+                </p>
+              </div>
             )}
+            </>
+            )}
+            {campusCup && campusCup.standings.length > 0 ? (
+              <>
+                <h2>Campus Cup</h2>
+                <p className="studio-lead">{campusCup.formula_label}</p>
+                <ol className="arena-board">
+                  {campusCup.standings.map((row, index) => {
+                    const campus = edition?.campuses.find((item) => item.id === row.campus_id);
+                    return (
+                      <li key={row.campus_id}>
+                        <span className="arena-rank">#{row.rank}</span>
+                        <span className="arena-person">
+                          <ArenaMark name={row.campus_name} acronym={campus?.acronym} logoUrl={campus?.logo_url} color={campusColor(index)} />
+                          <span><strong>{row.campus_name}</strong></span>
+                        </span>
+                        <span className="arena-score">{row.score}</span>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </>
+            ) : null}
+            {grandeFinale ? (
+              <>
+                <h2>Grande Finale</h2>
+                <p className="studio-lead">{grandeFinale.selection_label}</p>
+                <ul className="studio-lead">
+                  {grandeFinale.structure.map((round) => (
+                    <li key={round.round}>{round.label} — {round.detail}</li>
+                  ))}
+                </ul>
+                {grandeFinale.finalists.length > 0 ? (
+                  <ol className="arena-board">
+                    {grandeFinale.finalists.map((row) => (
+                      <li key={row.user_id}>
+                        <span className="arena-rank">#{row.rank}</span>
+                        <span className="arena-name">{row.pseudonym}</span>
+                        <span className="arena-campus">{row.campus}</span>
+                        <span className="arena-score">{row.score}</span>
+                      </li>
+                    ))}
+                  </ol>
+                ) : null}
+              </>
+            ) : null}
           </section>
         ) : null}
 
@@ -498,42 +935,14 @@ export function ArenaPage() {
           </section>
         ) : null}
 
-        {tab === 'pedigree' ? <ArenaPedigree /> : null}
+        {tab === 'pedigree' ? <ArenaJourney campuses={edition?.campuses ?? []} /> : null}
 
         {tab === 'calendrier' ? (
-          <section className="studio-card">
-            <h2>{content.calendrier.title}</h2>
-            {edition?.schedule ? (
-              <>
-                <p className="studio-lead">Fuseau {edition.timezone}.</p>
-                <ul className="arena-hours">
-                  {edition.schedule.daily_open_hours.map((hour) => (
-                    <li key={hour}>{hour}</li>
-                  ))}
-                </ul>
-                <p>
-                  {fillTemplate(content.calendrier.weekday_line, {
-                    closes_at: edition.schedule.weekday_closes_at,
-                  })}
-                </p>
-                <p>
-                  {fillTemplate(content.calendrier.friday_line, {
-                    appeal_until: edition.schedule.friday_appeal_until,
-                  })}
-                </p>
-                <p>{content.calendrier.saturday_line}</p>
-                {content.calendar_note ? <p className="studio-callout">{content.calendar_note}</p> : null}
-              </>
-            ) : null}
-            <ul className="arena-periods">
-              {(edition?.periods ?? []).map((period) => (
-                <li key={period.label}>
-                  <strong>{period.label}</strong>
-                  <span>{period.starts_on} → {period.ends_on}{period.campus ? ` · ${period.campus.name}` : ''}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
+          <ArenaCalendar
+            campuses={edition?.campuses ?? []}
+            periods={edition?.periods ?? []}
+            timezone={edition?.timezone || 'Africa/Dakar'}
+          />
         ) : null}
       </div>
     </div>

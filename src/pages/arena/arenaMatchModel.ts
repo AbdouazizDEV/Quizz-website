@@ -43,7 +43,7 @@ export interface MatchView {
   starts_at: string;
   label: string;
   referee: string;
-  role: 'referee' | 'player';
+  role: 'referee' | 'player' | 'animateur' | 'public';
   schools?: MatchSchool[];
   players?: StagePlayerView[];
   format?: 'stage_final' | string;
@@ -61,6 +61,23 @@ export interface MatchView {
   mine?: boolean;
   question?: MatchQuestion | null;
   questions?: MatchQuestion[];
+  can_host?: boolean;
+  host?: HostProjection | null;
+}
+
+export interface HostProjection {
+  session_id: string;
+  round_id: string;
+  question_id: string | null;
+  position: number;
+  phase: string;
+  sequence: number;
+  remaining_ms: number | null;
+  paused: boolean;
+  accepted_count: number;
+  my_option_id: string | null;
+  correct_option_id: string | null;
+  commands: string[];
 }
 
 export interface ArenaNextMeeting {
