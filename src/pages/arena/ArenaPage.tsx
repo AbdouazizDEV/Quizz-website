@@ -222,8 +222,17 @@ type CampusCupPayload = {
 };
 type GrandeFinalePayload = {
   selection_label: string;
+  published?: boolean;
+  published_at?: string | null;
   roster_count: number;
-  finalists: Array<{ rank: number; user_id: string; pseudonym: string; campus: string; score: number }>;
+  finalists: Array<{
+    rank: number;
+    user_id: string;
+    pseudonym: string;
+    campus: string;
+    score: number;
+    mode?: 'campus' | 'wildcard';
+  }>;
   structure: Array<{ round: string; label: string; detail: string }>;
 };
 type ArenaTab = 'inscription' | 'classement' | 'finalistes' | 'missions' | 'calendrier' | 'pedigree';
@@ -846,18 +855,23 @@ export function ArenaPage() {
                     <li key={round.round}>{round.label} — {round.detail}</li>
                   ))}
                 </ul>
-                {grandeFinale.finalists.length > 0 ? (
+                {grandeFinale.published && grandeFinale.finalists.length > 0 ? (
                   <ol className="arena-board">
                     {grandeFinale.finalists.map((row) => (
                       <li key={row.user_id}>
                         <span className="arena-rank">#{row.rank}</span>
                         <span className="arena-name">{row.pseudonym}</span>
-                        <span className="arena-campus">{row.campus}</span>
+                        <span className="arena-campus">
+                          {row.campus}
+                          {row.mode === 'wildcard' ? ' · meilleur score' : ''}
+                        </span>
                         <span className="arena-score">{row.score}</span>
                       </li>
                     ))}
                   </ol>
-                ) : null}
+                ) : (
+                  <p className="studio-lead">Les 20 Grand Finalists seront annoncés après la Champions Week.</p>
+                )}
               </>
             ) : null}
           </section>
