@@ -825,25 +825,29 @@ export function ArenaPage() {
             )}
             </>
             )}
-            {campusCup && campusCup.standings.length > 0 ? (
+            {campusCup ? (
               <>
                 <h2>Campus Cup</h2>
                 <p className="studio-lead">{campusCup.formula_label}</p>
-                <ol className="arena-board">
-                  {campusCup.standings.map((row, index) => {
-                    const campus = edition?.campuses.find((item) => item.id === row.campus_id);
-                    return (
-                      <li key={row.campus_id}>
-                        <span className="arena-rank">#{row.rank}</span>
-                        <span className="arena-person">
-                          <ArenaMark name={row.campus_name} acronym={campus?.acronym} logoUrl={campus?.logo_url} color={campusColor(index)} />
-                          <span><strong>{row.campus_name}</strong></span>
-                        </span>
-                        <span className="arena-score">{row.score}</span>
-                      </li>
-                    );
-                  })}
-                </ol>
+                {campusCup.standings.length > 0 ? (
+                  <ol className="arena-board">
+                    {campusCup.standings.map((row, index) => {
+                      const campus = edition?.campuses.find((item) => item.id === row.campus_id);
+                      return (
+                        <li key={row.campus_id}>
+                          <span className="arena-rank">#{row.rank}</span>
+                          <span className="arena-person">
+                            <ArenaMark name={row.campus_name} acronym={campus?.acronym} logoUrl={campus?.logo_url} color={campusColor(index)} />
+                            <span><strong>{row.campus_name}</strong></span>
+                          </span>
+                          <span className="arena-score">{row.score}</span>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                ) : (
+                  <p className="studio-lead">Le classement Campus Cup sera publié après contrôle de la Grande Finale.</p>
+                )}
               </>
             ) : null}
             {grandeFinale ? (
