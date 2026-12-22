@@ -218,7 +218,31 @@ type FinalistsPayload = {
 } | null;
 type CampusCupPayload = {
   formula_label: string;
-  standings: Array<{ rank: number; campus_id: string; campus_name: string; score: number }>;
+  published?: boolean;
+  co_champions?: string[];
+  standings: Array<{
+    rank: number;
+    campus_id: string;
+    campus_name: string;
+    score: number;
+    sum_cw?: number;
+    progress?: number;
+    digital_100?: number;
+    live_100?: number;
+    display_2dp?: string;
+  }>;
+  representatives?: Array<{
+    campus_id: string;
+    campus_name: string;
+    players: Array<{
+      user_id: string;
+      pseudonym: string;
+      cw_points: number | null;
+      correct_time_ms: number | null;
+      best_stage: string | null;
+      stage_points: number | null;
+    }>;
+  }>;
 };
 type GrandeFinalePayload = {
   selection_label: string;
@@ -829,25 +853,77 @@ export function ArenaPage() {
               <>
                 <h2>Campus Cup</h2>
                 <p className="studio-lead">{campusCup.formula_label}</p>
+                {campusCup.co_champions && campusCup.co_champions.length > 1 ? (
+                  <p className="studio-lead">Co-champions : chaque campus en tête à égalité reçoit un trophée officiel.</p>
+                ) : null}
                 {campusCup.standings.length > 0 ? (
-                  <ol className="arena-board">
-                    {campusCup.standings.map((row, index) => {
-                      const campus = edition?.campuses.find((item) => item.id === row.campus_id);
-                      return (
-                        <li key={row.campus_id}>
-                          <span className="arena-rank">#{row.rank}</span>
-                          <span className="arena-person">
-                            <ArenaMark name={row.campus_name} acronym={campus?.acronym} logoUrl={campus?.logo_url} color={campusColor(index)} />
-                            <span><strong>{row.campus_name}</strong></span>
-                          </span>
-                          <span className="arena-score">{row.score}</span>
-                        </li>
-                      );
-                    })}
-                  </ol>
+                  <>
+                    <p className="studio-lead">
+                      <span className="inline-block h-3 w-3 rounded bg-[#4146a3]" /> Champions Week (70 %) ·{' '}
+                      <span className="inline-block h-3 w-3 rounded bg-[#ff731c]" /> Grande Finale (30 %)
+                    </p>
+                    <ol className="arena-board">
+                      {campusCup.standings.map((row, index) => {
+                        const campus = edition?.campuses.find((item) => item.id === row.campus_id);
+                        const digitalPart = (row.digital_100 ?? 0) * 0.7;
+                        const livePart = (row.live_100 ?? 0) * 0.3;
+                        return (
+                          <li key={row.campus_id}>
+                            <span className="arena-rank">#{row.rank}</span>
+                            <span className="arena-person">
+                              <ArenaMark name={row.campus_name} acronym={campus?.acronym} logoUrl={campus?.logo_url} color={campusColor(index)} />
+                              <span>
+                                <strong>{row.campus_name}</strong>
+                                {row.digital_100 !== undefined || row.live_100 !== undefined ? (
+                                  <span className="flex h-2 w-full overflow-hidden rounded-full bg-white" style={{ marginTop: 6 }}>
+                                    <span className="h-full bg-[#4146a3]" style={{ width: `${Math.max(0, Math.min(100, digitalPart))}%` }} />
+                                    <span className="h-full bg-[#ff731c]" style={{ width: `${Math.max(0, Math.min(100, livePart))}%` }} />
+                                  </span>
+                                ) : null}
+                              </span>
+                            </span>
+                            <span className="arena-score">{row.display_2dp ?? row.score}</span>
+                          </li>
+                        );
+                      })}
+                    </ol>
+                    {campusCup.representatives && campusCup.representatives.length > 0 ? (
+                      <details>
+                        <summary className="studio-lead" style={{ cursor: 'pointer', fontWeight: 700 }}>
+                          Détail des 10 représentants par campus
+                        </summary>
+                        {campusCup.representatives.map((group) => (
+                          <div key={group.campus_id}>
+                            <h3>{group.campus_name}</h3>
+                            <ul className="studio-lead">
+                              {group.players.map((player) => (
+                                <li key={player.user_id}>
+                                  {player.pseudonym} — {player.cw_points ?? 'Inconnu'} pts CW
+                                  {player.correct_time_ms != null
+                                    ? ` · ${(player.correct_time_ms / 1000).toLocaleString('fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 })} s`
+                                    : ''}
+                                  {player.stage_points != null ? ` · ${player.stage_points} pt(s) GF` : ''}
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        ))}
+                      </details>
+                    ) : null}
+                  </>
                 ) : (
                   <p className="studio-lead">Le classement Campus Cup sera publié après contrôle de la Grande Finale.</p>
                 )}
+                <details>
+                  <summary className="studio-lead" style={{ cursor: 'pointer', fontWeight: 700 }}>
+                    Comment lire le calcul
+                  </summary>
+                  <p className="studio-lead">
+                    Score = 70 × (addition des 10 représentants en Champions Week / 2 000) + 30 × (points de progression
+                    en Grande Finale / 19). Chaque représentant compte pour sa meilleure étape : tour 1 = 0, tour 2 = 1,
+                    Final Five = 2, Ultimate = 3, champion = 4. À égalité parfaite, les campus sont co-champions.
+                  </p>
+                </details>
               </>
             ) : null}
             {grandeFinale ? (
